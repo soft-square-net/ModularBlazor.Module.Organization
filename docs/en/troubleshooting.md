@@ -109,6 +109,19 @@ that position's permissions, on `unit:{id}`, source `org:{unitId:N}`. Platform p
 (they come from platform roles), except `access.grants.manage`. An ended membership gives none; the others are valid
 from the membership's `from` to its `until`.
 
+### A unit's items are not in a member's "My work"
+
+An item assigned to a unit is listed for the unit's current members only (platform 1.0.0-preview.10 and this module
+1.0.0-preview.3 or newer). Check, in this order:
+
+- the module is loaded on the pool that runs the `mywork` core module (the core pool);
+- the user has a membership of **that unit**: one of a unit above or below it does not count, and neither does a grant;
+- the membership has started and has not ended, and the connector has applied it to the tenant (see the sync status);
+- the membership's person has the user's subject;
+- no other loaded module provides unit memberships: with two, the platform asks neither, and its log says so.
+
+A membership that starts or ends by its dates sends no live message: the list is right at the next reload.
+
 ### Unit topics count only the exact unit
 
 The module is not loaded on the pool that runs the live hub (the core pool). Load it there: without it the hub cannot

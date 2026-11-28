@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using soft.square.net.Organization.Contracts;
 using soft.square.net.WebApi.Contracts.Live;
 using soft.square.net.WebApi.Contracts.Tenancy;
+using soft.square.net.WebApi.Contracts.Units;
 using soft.square.net.WebApi.Data;
 using soft.square.net.WebApi.Modules.Organization.Infrastructure.Connector;
 using soft.square.net.WebApi.Modules.Organization.Infrastructure.Data;
@@ -49,7 +50,8 @@ public static class InfrastructureServiceExtensions
     /// <list type="bullet">
     /// <item>the per-tenant <see cref="ReplicaDbContext"/>, migrated for every tenant, with the integration outbox the
     /// org.* events are republished through (<c>AddIntegrationEvents</c>);</item>
-    /// <item><see cref="IUnitDirectory"/> and the <c>unit:</c> live topics' <see cref="ILiveScopeResolver"/>, from the replica;</item>
+    /// <item><see cref="IUnitDirectory"/>, the <c>unit:</c> live topics' <see cref="ILiveScopeResolver"/> and the platform's
+    /// <see cref="IUnitMembershipSource"/> (a unit's current members, for "My work"), from the replica;</item>
     /// <item>the typed HTTP <see cref="IOrganizationClient"/> with the connector's service token;</item>
     /// <item>when <c>Organization:CentralUrl</c> is set: the poller (<see cref="OrgConnector"/>), the first sync of new
     /// tenants (<see cref="ReplicaInitializer"/>) and the platform's <see cref="ITenantSeedSource"/>.</item>
@@ -62,6 +64,7 @@ public static class InfrastructureServiceExtensions
         services.AddIntegrationEvents<ReplicaDbContext>(o => o.Source = "organization");
         services.AddScoped<IUnitDirectory, ReplicaUnitDirectory>();
         services.AddScoped<ILiveScopeResolver, UnitLiveScopes>();
+        services.AddScoped<IUnitMembershipSource, ReplicaUnitMemberships>();
         services.AddScoped<ReplicaSync>();
 
         services.AddSingleton<CentralHttp>();

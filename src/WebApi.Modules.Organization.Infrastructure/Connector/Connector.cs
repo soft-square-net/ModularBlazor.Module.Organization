@@ -8,6 +8,7 @@ using soft.square.net.Organization.Contracts;
 using soft.square.net.WebApi.Contracts.Live;
 using soft.square.net.WebApi.Contracts.Messaging;
 using soft.square.net.WebApi.Contracts.Tenancy;
+using soft.square.net.WebApi.Contracts.Units;
 using soft.square.net.WebApi.Data;
 using soft.square.net.WebApi.Modules.Organization.UseCases;
 using soft.square.net.WebApi.Modules.Organization.UseCases.Connector;
@@ -323,6 +324,50 @@ public sealed class UnitLiveScopes(IUnitDirectory directory, ReplicaDbContext db
         if (tenantRoot is not null) scopes = scopes.Concat(UnitScopes.For(tenantRoot));
         return [.. scopes.Distinct(StringComparer.Ordinal)];
     }
+}
+
+/// <summary>
+/// The module's <see cref="IUnitMembershipSource"/>: who is a member of which unit right now, from the current tenant's
+/// replica, which holds the memberships of the tenant's own units only. The platform asks it so an item assigned to a unit
+/// is shown to the unit's members ("My work").
+/// <list type="bullet">
+/// <item>Current: started, and not ended.</item>
+/// <item>Direct: a membership of the unit itself, with or without a position. A membership of a unit above or below it
+/// does not count, and neither does a grant.</item>
+/// <item>By subject, as the grants are (<see cref="OrgGrants"/>).</item>
+/// <item>Anything the replica does not have (another tenant's unit, an id that is no unit id) has no members.</item>
+/// </list>
+/// </summary>
+public sealed class ReplicaUnitMemberships(ReplicaDbContext db, TimeProvider clock) : IUnitMembershipSource
+{
+    public async Task<IReadOnlyList<MemberUnit>> MemberOfAsync(string userId, IReadOnlyCollection<string> unitIds, CancellationToken ct)
+    {
+        // Answered with the ids exactly as asked: a caller may write a unit's id with or without dashes.
+        var asked = unitIds.Select(id => (Asked: id, Parsed: Guid.TryParse(id, out var unit), Id: unit)).Where(x => x.Parsed).ToList();
+        if (string.IsNullOrEmpty(userId) || asked.Count == 0) return [];
+        var ids = asked.Select(x => x.Id).Distinct().ToList();
+        var mine = await db.Memberships.AsNoTracking().Where(m => m.Subject == userId && ids.Contains(m.UnitId)).ToListAsync(ct);
+        var now = clock.GetUtcNow();
+        // The subject is compared again here: a database's text comparison may ignore case.
+        var current = mine.Where(m => m.Subject == userId && IsCurrent(m, now)).Select(m => m.UnitId).Distinct().ToList();
+        if (current.Count == 0) return [];
+        var units = await db.Units.AsNoTracking().Where(u => current.Contains(u.Id)).ToDictionaryAsync(u => u.Id, ct);
+        return [.. asked.Where(x => units.ContainsKey(x.Id)).Select(x => new MemberUnit(x.Asked, Titles(units[x.Id])))];
+    }
+
+    public async Task<IReadOnlyList<string>> MembersAsync(string unitId, CancellationToken ct)
+    {
+        if (!Guid.TryParse(unitId, out var id) || !await db.Units.AnyAsync(u => u.Id == id, ct)) return [];
+        var memberships = await db.Memberships.AsNoTracking().Where(m => m.UnitId == id).ToListAsync(ct);
+        var now = clock.GetUtcNow();
+        return [.. memberships.Where(m => m.Subject.Length > 0 && IsCurrent(m, now)).Select(m => m.Subject).Distinct(StringComparer.Ordinal)];
+    }
+
+    private static bool IsCurrent(MembershipReplica m, DateTimeOffset now) => m.From <= now && (m.To is not { } to || now < to);
+
+    private static Dictionary<string, string> Titles(UnitReplica unit) =>
+        new[] { (Culture: "en", Name: unit.NameEn), (Culture: "ar", Name: unit.NameAr) }
+            .Where(t => !string.IsNullOrWhiteSpace(t.Name)).ToDictionary(t => t.Culture, t => t.Name);
 }
 
 /// <summary><see cref="IUnitDirectory"/> from the current tenant's replica.</summary>
