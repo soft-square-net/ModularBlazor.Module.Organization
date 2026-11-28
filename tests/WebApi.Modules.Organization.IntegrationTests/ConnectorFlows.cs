@@ -84,10 +84,11 @@ public sealed class ConnectorFlows : IDisposable
         (await _central.Run<CreatePersonHandler, Result<PersonDto>>(Db.PlatformAdmin,
             h => h.Handle(new CreatePersonCommand(orgId, new CreatePersonRequest(Db.Issuer, subject, subject)), Ct))).Value;
 
-    private async Task<MembershipDto> MemberAsync(Guid orgId, Guid personId, Guid unitId, Guid? positionId = null)
+    private async Task<MembershipDto> MemberAsync(
+        Guid orgId, Guid personId, Guid unitId, Guid? positionId = null, DateTimeOffset? from = null, DateTimeOffset? to = null)
     {
         var result = await _central.Run<CreateMembershipHandler, Result<MembershipDto>>(Db.PlatformAdmin,
-            h => h.Handle(new CreateMembershipCommand(orgId, new CreateMembershipRequest(personId, unitId, positionId)), Ct));
+            h => h.Handle(new CreateMembershipCommand(orgId, new CreateMembershipRequest(personId, unitId, positionId, from, to)), Ct));
         result.IsSuccess.ShouldBeTrue(string.Join("; ", result.Errors));
         return result.Value;
     }
@@ -205,6 +206,66 @@ public sealed class ConnectorFlows : IDisposable
         var settled = await InReplicaAsync(db => db.Sync.SingleAsync(Ct));
         settled.Cursor.ShouldBeGreaterThanOrEqualTo(late);
         FeedWindow.Deserialize(settled.Cursor, settled.Applied).Applied.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task AUnitsMembersAreItsCurrentDirectMembersInThisTenant()
+    {
+        var t = await BuildAsync();
+        var dave = await PersonAsync(t.Org.Id, "dave");
+        var erin = await PersonAsync(t.Org.Id, "erin");
+        var now = _central.Clock.GetUtcNow();
+        await MemberAsync(t.Org.Id, dave.Id, t.Football.Id); // no position: still a member
+        await MemberAsync(t.Org.Id, erin.Id, t.Football.Id, from: now.AddHours(1), to: now.AddHours(2));
+        await _replica.SyncAsync(t.Binding, Ct);
+        var (sports, football, tennis, sport) = (UnitPaths.Id(t.Sports.Id), UnitPaths.Id(t.Football.Id), UnitPaths.Id(t.Tennis.Id), UnitPaths.Id(t.Sport.Id));
+        ReplicaUnitMemberships Members() => new(_replica.NewContext(), _central.Clock);
+
+        (await Members().MembersAsync(sports, Ct)).ShouldBe(["bob"]);
+        (await Members().MembersAsync(football, Ct)).ShouldBe(["dave"]); // bob manages the unit above: not a member here
+        (await Members().MembersAsync(tennis, Ct)).ShouldBeEmpty();
+        (await Members().MembersAsync(sport, Ct)).ShouldBeEmpty();       // another tenant's unit: carol is its member
+        (await Members().MembersAsync("sports", Ct)).ShouldBeEmpty();
+
+        var bobs = (await Members().MemberOfAsync("bob", [sports, football, tennis, sport, "sports", UnitPaths.Id(t.News.Id)], Ct)).ShouldHaveSingleItem();
+        bobs.UnitId.ShouldBe(sports);
+        bobs.Titles!["en"].ShouldBe("Sports");
+        // The ids come back as they were asked, in either of a unit id's forms.
+        (await Members().MemberOfAsync("bob", [t.Sports.Id.ToString()], Ct)).Single().UnitId.ShouldBe(t.Sports.Id.ToString());
+        (await Members().MemberOfAsync("carol", [sport, sports], Ct)).ShouldBeEmpty();
+        (await Members().MemberOfAsync("BOB", [sports], Ct)).ShouldBeEmpty();
+        (await Members().MemberOfAsync("erin", [football], Ct)).ShouldBeEmpty(); // not started
+
+        _central.Clock.Advance(TimeSpan.FromMinutes(90));
+        (await Members().MemberOfAsync("erin", [football], Ct)).ShouldHaveSingleItem();
+        (await Members().MembersAsync(football, Ct)).ShouldBe(["dave", "erin"], ignoreOrder: true);
+
+        _central.Clock.Advance(TimeSpan.FromHours(1)); // ended
+        (await Members().MemberOfAsync("erin", [football], Ct)).ShouldBeEmpty();
+        (await Members().MembersAsync(football, Ct)).ShouldBe(["dave"]);
+    }
+
+    [Fact]
+    public async Task ARemovedMemberIsNoLongerAMemberAfterTheSyncAndTheModuleSaysWhoChanged()
+    {
+        var t = await BuildAsync();
+        var dave = await PersonAsync(t.Org.Id, "dave");
+        var membership = await MemberAsync(t.Org.Id, dave.Id, t.Football.Id);
+        await _replica.SyncAsync(t.Binding, Ct);
+        var football = UnitPaths.Id(t.Football.Id);
+        (await new ReplicaUnitMemberships(_replica.NewContext(), _central.Clock).MembersAsync(football, Ct)).ShouldBe(["dave"]);
+        var before = (await _replica.OutboxAsync(Ct)).Select(m => m.Id).ToHashSet();
+
+        var removed = await _central.Run<RemoveMembershipHandler, Result>(Db.PlatformAdmin,
+            h => h.Handle(new RemoveMembershipCommand(t.Org.Id, membership.Id), Ct));
+        removed.IsSuccess.ShouldBeTrue(string.Join("; ", removed.Errors));
+        await _replica.SyncAsync(t.Binding, Ct);
+
+        (await new ReplicaUnitMemberships(_replica.NewContext(), _central.Clock).MembersAsync(football, Ct)).ShouldBeEmpty();
+        (await new ReplicaUnitMemberships(_replica.NewContext(), _central.Clock).MemberOfAsync("dave", [football], Ct)).ShouldBeEmpty();
+        // "My work" reads data.subject of this event to tell the person to read their list again.
+        var change = (await _replica.OutboxAsync(Ct)).Single(m => !before.Contains(m.Id) && m.Type == OrgEvents.MembershipChanged);
+        IntegrationEnvelope.Parse(change.Envelope).Data.GetProperty("subject").GetString().ShouldBe("dave");
     }
 
     [Fact]

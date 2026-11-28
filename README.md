@@ -144,6 +144,17 @@ Every deployment runs it; it is active once `Organization:CentralUrl` names the 
   topic, all without a sequence (the feed's ids are not contiguous per topic). **Load the module on the core pool
   too**: the live hub runs there, and without the module on the hub's replica only the exact scope counts.
 
+- **My work.** The module's `IUnitMembershipSource` (platform 1.0.0-preview.10) tells the platform who is a member of a
+  unit right now, so an item a module assigned to a unit (a NewsRoom project, for one) is in each member's "My work" list
+  (`GET /api/my-work`). A member is someone with a started, not ended membership of **that unit** in the tenant's replica,
+  with or without a position; memberships of units above or below it do not count, and neither do grants. The answer comes
+  from the tenant's replica, never from the client, and matches users by subject, as the grants do. It lets a member see
+  the item's title and state in that list only: it gives no right to open or change anything. Without this module, unit
+  items are not listed. **Load it on the pool that runs the `mywork` core module** (the core pool). A membership that
+  arrives or is removed tells that person's open list to reload (`org.membership-changed`); one that starts or ends by
+  its dates, or goes away because its unit moved out of the tenant, shows at the next reload (the page reloads when its
+  window gets focus).
+
 | Local route (tenant required, signed in) | What |
 | --- | --- |
 | `GET /local/units` | the tenant's units and its root unit's ancestors (`inTenant: false`), root first |
@@ -185,7 +196,7 @@ up in review:
 ## Releasing
 
 One release is one version for everything: the server manifest, the two client parts and the two packages. It is set
-once, in `Directory.Build.props` (`VersionPrefix` and `VersionSuffix`, now `1.0.0` and `preview.2`), and the release tag
+once, in `Directory.Build.props` (`VersionPrefix` and `VersionSuffix`, now `1.0.0` and `preview.3`), and the release tag
 is `v` plus that version.
 
 **The bundle.** `scripts/Pack-Bundle.ps1` builds and packs `artifacts/bundle/organization-<version>.zip`, in the layout
@@ -224,6 +235,13 @@ publishes the packages to the soft-square-net GitHub Packages feed. A tag that d
 4. Raise the version (for example `preview.3`) for the next changes.
 
 ## Release notes
+
+### 1.0.0-preview.3 (not released yet)
+
+- **Platform 1.0.0-preview.10.** Built with its Module SDK and packages, and needs preview.10 hosts.
+- **Unit items in "My work".** An item assigned to a unit is listed for the unit's current, direct members
+  (`IUnitMembershipSource`, see "My work" above).
+- No database migration since 1.0.0-preview.2.
 
 ### 1.0.0-preview.2
 
