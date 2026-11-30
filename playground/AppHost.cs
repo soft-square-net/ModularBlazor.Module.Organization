@@ -57,6 +57,12 @@ var connectorSecret = string.IsNullOrEmpty(builder.Configuration["Parameters:org
     ? builder.AddParameter("organization-connector-secret", ConnectorSecretDefault, secret: true)
     : builder.AddParameter("organization-connector-secret", secret: true);
 
+// The WebApis' members client (platform 1.0.0-preview.15): the user picker's member search with email addresses, for
+// callers holding users.email.read. DEVELOPMENT ONLY, as in the platform's lab.
+var membersSecret = string.IsNullOrEmpty(builder.Configuration["Parameters:members-client-secret"])
+    ? builder.AddParameter("members-client-secret", "dev-webapi-members-secret", secret: true)
+    : builder.AddParameter("members-client-secret", secret: true);
+
 // ---------------------------------------------------------------- one PostgreSQL server per deployment
 
 // Each deployment's ConnectionStrings:tenant-data is its own server: the tenancy module creates new tenants there
@@ -91,6 +97,13 @@ var identity = builder.AddProject<Projects.WebApi_Identity_Server>("identity", l
     .WithEnvironment("Identity__Seed__Users__3__DisplayName", "Mona Manager")
     .WithEnvironment("Identity__Seed__Users__3__Memberships__0__Tenant", "newsdesk")
     .WithEnvironment("Identity__Seed__Users__3__Memberships__0__Role", "member")
+    // A member of newsdesk with no position: no org.read, so user fields open the host's picker for her.
+    .WithEnvironment("Identity__Seed__Users__4__Email", "writer@modular.local")
+    .WithEnvironment("Identity__Seed__Users__4__Password", "Dev-Writer-2026!")
+    .WithEnvironment("Identity__Seed__Users__4__DisplayName", "Wafa Writer")
+    .WithEnvironment("Identity__Seed__Users__4__Memberships__0__Tenant", "newsdesk")
+    .WithEnvironment("Identity__Seed__Users__4__Memberships__0__Role", "member")
+    .WithEnvironment("Identity__MembersClient__ClientSecret", membersSecret)
     .WithReference(identityDb, connectionName: "identity").WaitFor(identityDb)
     .WithHttpHealthCheck("/health");
 
@@ -164,6 +177,7 @@ IResourceBuilder<ProjectResource> AddDeployment(string name, string deploymentId
         .WithEnvironment("DatabaseServers__tenant-data__Provider", "PostgreSql")
         .WithEnvironment("Auth__Authority", Issuer)
         .WithEnvironment("Auth__Audience", "modular-webapi")
+        .WithEnvironment("Auth__Members__ClientSecret", membersSecret)
         .WithEnvironment("Cors__AllowedOrigins__0", ClientOrigin)
         // The host's seed reconciler serves this deployment's seeds only (and does nothing without the id); a short
         // interval for the playground (default one minute).
