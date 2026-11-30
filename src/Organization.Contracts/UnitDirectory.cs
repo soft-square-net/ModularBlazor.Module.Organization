@@ -55,6 +55,11 @@ public static class LocalRoutes
     public static string Ancestors(Guid id) => $"{Units}/{id}/ancestors";
     public static string Categories(Guid id) => $"{Units}/{id}/categories";
     public static string Members(Guid id) => $"{Units}/{id}/members";
+
+    /// <summary>The tenant's people, for the user picker (<see cref="LocalPeopleRequest"/>).</summary>
+    public const string People = Prefix + "/people";
+    public const string PeopleSearch = People + "/search";
+    public const string PeoplePositions = People + "/positions";
 }
 
 /// <summary>

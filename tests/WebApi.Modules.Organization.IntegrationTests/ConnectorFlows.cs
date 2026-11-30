@@ -13,6 +13,9 @@ using soft.square.net.WebApi.Modules.Organization.Core.PositionAggregate;
 using soft.square.net.WebApi.Modules.Organization.Infrastructure.Connector;
 using soft.square.net.WebApi.Modules.Organization.IntegrationTests.Data;
 using soft.square.net.WebApi.Modules.Organization.UseCases.Connector;
+using soft.square.net.WebApi.Modules.Organization.UseCases.Local;
+using soft.square.net.WebApi.Modules.Organization.UseCases;
+using soft.square.net.WebApi.Modules.Organization.Web.Lookups;
 using soft.square.net.WebApi.Modules.Organization.UseCases.Memberships;
 using soft.square.net.WebApi.Modules.Organization.UseCases.Orgs;
 using soft.square.net.WebApi.Modules.Organization.UseCases.Persons;
@@ -243,6 +246,83 @@ public sealed class ConnectorFlows : IDisposable
         _central.Clock.Advance(TimeSpan.FromHours(1)); // ended
         (await Members().MemberOfAsync("erin", [football], Ct)).ShouldBeEmpty();
         (await Members().MembersAsync(football, Ct)).ShouldBe(["dave"]);
+    }
+
+    [Fact]
+    public async Task ThePeopleOfTheTenantAreListedOnceByNameUnitAndPosition()
+    {
+        var t = await BuildAsync();
+        var dave = await PersonAsync(t.Org.Id, "dave");
+        var erin = await PersonAsync(t.Org.Id, "erin");
+        var now = _central.Clock.GetUtcNow();
+        await MemberAsync(t.Org.Id, dave.Id, t.Football.Id);
+        _central.Clock.Advance(TimeSpan.FromSeconds(1));
+        await MemberAsync(t.Org.Id, dave.Id, t.Tennis.Id); // a second unit: still one person
+        await MemberAsync(t.Org.Id, erin.Id, t.Tennis.Id, from: now.AddHours(1));
+        await _replica.SyncAsync(t.Binding, Ct);
+        _central.Clock.Advance(TimeSpan.FromSeconds(1));
+
+        Task<(IReadOnlyList<PersonRow> Rows, bool HasMore)> SearchAsync(
+            IReadOnlyCollection<Guid>? units = null, string? position = null, string? q = null, int skip = 0, int take = 20) =>
+            new ReplicaPeopleDirectory(_replica.NewContext()).SearchAsync(new PeopleFilter(units, position, q, skip, take, _central.Clock.GetUtcNow()), Ct);
+
+        // alice is the seed's admin (a membership of News); carol is a member of another tenant's unit; erin has not started.
+        (await SearchAsync()).Rows.Select(r => r.Subject).ShouldBe(["alice", "bob", "dave"]);
+        var football = (await SearchAsync([t.Football.Id])).Rows.ShouldHaveSingleItem();
+        (football.Subject, football.UnitId, football.UnitNameEn).ShouldBe(("dave", t.Football.Id, "Football"));
+        (await SearchAsync([t.Football.Id, t.Tennis.Id])).Rows.ShouldHaveSingleItem().UnitId.ShouldBe(t.Football.Id); // the oldest membership
+        (await SearchAsync([t.Tennis.Id])).Rows.ShouldHaveSingleItem().UnitId.ShouldBe(t.Tennis.Id); // the one that matched
+
+        var manager = (await SearchAsync(position: PositionDefinition.ManagerKey)).Rows.ShouldHaveSingleItem();
+        (manager.Subject, manager.UnitId, manager.PositionKey).ShouldBe(("bob", t.Sports.Id, PositionDefinition.ManagerKey));
+        manager.PositionNameEn.ShouldNotBeNullOrWhiteSpace();
+        manager.PositionNameAr.ShouldNotBeNullOrWhiteSpace();
+
+        (await SearchAsync(q: "DA")).Rows.Select(r => r.Subject).ShouldBe(["dave"]);
+        var first = await SearchAsync(take: 2);
+        (string.Join(",", first.Rows.Select(r => r.Subject)), first.HasMore).ShouldBe(("alice,bob", true));
+        var second = await SearchAsync(skip: 2, take: 2);
+        (second.Rows.Single().Subject, second.HasMore).ShouldBe(("dave", false));
+
+        _central.Clock.Advance(TimeSpan.FromHours(1));
+        (await SearchAsync([t.Tennis.Id])).Rows.Select(r => r.Subject).ShouldBe(["dave", "erin"]);
+        (await new ReplicaPeopleDirectory(_replica.NewContext()).PositionsAsync(Ct)).Select(p => p.Key).ShouldContain(PositionDefinition.ManagerKey);
+    }
+
+    [Fact]
+    public async Task ThePeopleLookupListsThePrimaryUnitOfThePeopleTheCallerMayRead()
+    {
+        var t = await BuildAsync();
+        var dave = await PersonAsync(t.Org.Id, "dave");
+        await MemberAsync(t.Org.Id, dave.Id, t.Football.Id);
+        await _replica.SyncAsync(t.Binding, Ct);
+        _central.Clock.Advance(TimeSpan.FromSeconds(1));
+        var access = Substitute.For<IAccessScopes>();
+
+        async Task<List<PeopleLookupRow>> RowsAsync(Func<IQueryable<PeopleLookupRow>, IQueryable<PeopleLookupRow>>? filter = null)
+        {
+            await using var db = _replica.NewContext();
+            var services = new ServiceCollection().AddSingleton(db).AddSingleton<TimeProvider>(_central.Clock).AddSingleton(access).BuildServiceProvider();
+            var query = PeopleLookupRow.Query(services);
+            return await (filter?.Invoke(query) ?? query).OrderBy(r => r.DisplayName).ToListAsync(Ct);
+        }
+
+        access.ScopesAsync(OrganizationPermissions.Read, Arg.Any<CancellationToken>()).Returns([AccessScope.Tenant]);
+        var all = await RowsAsync();
+        all.Select(r => r.UserId).ShouldBe(["alice", "bob", "dave"]);
+        var daveRow = all.Single(r => r.UserId == "dave");
+        (daveRow.Unit, daveRow.UnitName, daveRow.UnitNameAr).ShouldBe((t.Football.Id, "Football", "Football"));
+        var bobRow = all.Single(r => r.UserId == "bob");
+        (bobRow.Position, bobRow.PositionName).ShouldBe((PositionDefinition.ManagerKey, t.Manager.NameEn));
+
+        // The engine's filters: unit (eq), unitTree (startsWith a unit's path) and position (eq).
+        (await RowsAsync(q => q.Where(r => r.Unit == t.Football.Id))).Select(r => r.UserId).ShouldBe(["dave"]);
+        (await RowsAsync(q => q.Where(r => r.UnitTree.StartsWith(t.Sports.Path)))).Select(r => r.UserId).ShouldBe(["bob", "dave"]);
+        (await RowsAsync(q => q.Where(r => r.Position == PositionDefinition.ManagerKey))).Select(r => r.UserId).ShouldBe(["bob"]);
+
+        // A reader of Football only sees Football's people.
+        access.ScopesAsync(OrganizationPermissions.Read, Arg.Any<CancellationToken>()).Returns([UnitScopes.Of(t.Football.Id)]);
+        (await RowsAsync()).Select(r => r.UserId).ShouldBe(["dave"]);
     }
 
     [Fact]

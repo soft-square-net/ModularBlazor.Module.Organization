@@ -1,0 +1,349 @@
+@using soft.square.net.ModularBlazor.Abstractions.Localization
+@using soft.square.net.ModularBlazor.Abstractions.Users
+@attribute [ClientDialog(DialogId, Title = "Choose a person", MaxWidth = "760px",
+  Provides = new[] { PickerCapabilities.User }, Permissions = new[] { "org.read" })]
+@implements IDisposable
+@inject IHttpClientFactory HttpClients
+@inject IStringLocalizerFactory Texts
+@inject ILocaleService Locale
+@inject IUserSearchService Users
+
+@*
+  "Module.Organization/pick-person": the Organization module's provider of picker:user, offered (before the host's
+  "platform/pick-user") to users who hold org.read. Opened with PickerParameters (multiple, selected, unitId) and closes
+  with a PickerResult whose items carry the email address as detail when the user may see it.
+  Two tabs share one selection:
+  - Organization: the tenant's people with a current membership (POST api/organization/local/people/search), by unit
+    (with or without its sub-units), position and name. Only units the user may read are searched. Suspended members are
+    marked; people of the org without an account in this tenant are listed, marked, and cannot be picked.
+  - All members: the platform's member search, as the host's picker shows it (UserPicker).
+  Email addresses come from the platform's member search in both tabs: the WebApi decides who may see them.
+*@
+
+<div class="mud-dialog-content og-picker">
+  @if (_selected.Count > 0)
+  {
+    <div class="mud-lookup-picker__chips" aria-label="@L["Selected"]">
+      @foreach (var person in _selected)
+      {
+        <span class="mud-lookup-chip mud-lookup-chip--selected" @key="person.UserId" title="@person.Email">
+          <bdi>@person.DisplayName</bdi>
+          @if (person.IsSuspended)
+          {
+            <span class="og-picker__mark">@L["Suspended"]</span>
+          }
+          <button type="button" aria-label="@L["Remove {0}", person.DisplayName]" @onclick="() => Remove(person.UserId)">✕</button>
+        </span>
+      }
+    </div>
+  }
+
+  <div class="mud-tabs position-top og-picker__tabs">
+    <div class="mud-tabs-tabbar" role="tablist" aria-label="@L["Where to look"]">
+      <button type="button" role="tab" id="@($"{_id}-org-tab")" aria-controls="@($"{_id}-org")" aria-selected="@(_tab == Tab.Organization ? "true" : "false")"
+              class="mud-tab @(_tab == Tab.Organization ? "active" : "")" @onclick="() => _tab = Tab.Organization">@L["Organization"]</button>
+      <button type="button" role="tab" id="@($"{_id}-all-tab")" aria-controls="@($"{_id}-all")" aria-selected="@(_tab == Tab.AllMembers ? "true" : "false")"
+              class="mud-tab @(_tab == Tab.AllMembers ? "active" : "")" @onclick="() => _tab = Tab.AllMembers">@L["All members"]</button>
+    </div>
+
+    @if (_tab == Tab.Organization)
+    {
+      <div class="mud-tabs-panels" role="tabpanel" id="@($"{_id}-org")" aria-labelledby="@($"{_id}-org-tab")">
+        <div class="og-picker__filters">
+          <div class="mud-input-control og-picker__unit">
+            <label class="mud-input-label" for="@($"{_id}-unit")">@L["Unit"]</label>
+            <div class="mud-input-wrapper mud-input-wrapper--dense">
+              <select id="@($"{_id}-unit")" class="mud-input-slot" value="@(_unitId?.ToString() ?? "")" @onchange="UnitChanged">
+                <option value="">@L["All units"]</option>
+                @foreach (var (unit, depth) in _units)
+                {
+                  <option value="@unit.Id">@(new string(' ', depth * 2))@Name(unit.NameEn, unit.NameAr)</option>
+                }
+              </select>
+            </div>
+          </div>
+          <label class="og-check og-picker__subunits">
+            <input type="checkbox" class="mud-checkbox" checked="@_subUnits" disabled="@(_unitId is null)" @onchange="SubUnitsChanged" />
+            <span>@L["Include sub-units"]</span>
+          </label>
+          <div class="mud-input-control og-picker__position">
+            <label class="mud-input-label" for="@($"{_id}-position")">@L["Position"]</label>
+            <div class="mud-input-wrapper mud-input-wrapper--dense">
+              <select id="@($"{_id}-position")" class="mud-input-slot" value="@(_position ?? "")" @onchange="PositionChanged">
+                <option value="">@L["Any position"]</option>
+                @foreach (var position in _positions)
+                {
+                  <option value="@position.Key">@Name(position.NameEn, position.NameAr)</option>
+                }
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="mud-lookup-picker og-picker__people">
+          <div class="mud-lookup-picker__search">
+            <div class="mud-input-wrapper">
+              <input class="mud-input-slot" type="search" dir="auto" autocomplete="off" maxlength="100"
+                     aria-label="@L["Search by name…"]" placeholder="@L["Search by name…"]" value="@_q" @oninput="QueryChanged" />
+            </div>
+          </div>
+          @if (_error is not null)
+          {
+            <p class="mud-typography mud-typography-body2 og-error" role="alert">
+              @_error
+              <button type="button" class="mud-button-root mud-button-text mud-button-primary mud-button-small" @onclick="() => LoadAsync(reset: true)">@L["Try again"]</button>
+            </p>
+          }
+          <div class="mud-lookup-picker__results" role="listbox" aria-multiselectable="@(_multiple ? "true" : "false")"
+               aria-busy="@(_loading ? "true" : "false")" aria-label="@L["People"]">
+            @foreach (var person in _people)
+            {
+              var chosen = _selected.Any(s => s.UserId == person.UserId);
+              var noAccount = person.Status == NoAccount;
+              <label class="mud-lookup-picker__row og-picker__row @(chosen ? "selected" : "") @(noAccount ? "og-picker__row--disabled" : "")" @key="person.UserId"
+                     title="@(noAccount ? L["Not a member of this tenant: they cannot be chosen."].Value : null)">
+                <input type="@(_multiple ? "checkbox" : "radio")" name="@_id" checked="@chosen" disabled="@noAccount" @onchange="() => Toggle(person)" />
+                <span class="og-picker__who">
+                  <bdi class="mud-lookup-picker__text">@person.DisplayName</bdi>
+                  <span class="mud-typography-caption og-muted">@Where(person)</span>
+                </span>
+                @if (person.Email is { } email)
+                {
+                  <span class="mud-lookup-picker__cell og-picker__email" dir="ltr">@email</span>
+                }
+                @if (person.Status == Suspended)
+                {
+                  <span class="mud-lookup-chip og-picker__mark">@L["Suspended"]</span>
+                }
+                else if (noAccount)
+                {
+                  <span class="mud-lookup-chip og-picker__mark">@L["No account"]</span>
+                }
+              </label>
+            }
+            @if (_loading)
+            {
+              <p class="mud-typography mud-typography-body2 og-muted" role="status">@L["Loading…"]</p>
+            }
+            else if (_error is null && _people.Count == 0)
+            {
+              <p class="mud-typography mud-typography-body2 og-muted" role="status">@L["No people found."]</p>
+            }
+          </div>
+          @if (_hasMore && !_loading)
+          {
+            <button type="button" class="mud-button-root mud-button-text mud-button-primary mud-button-small" @onclick="() => LoadAsync(reset: false)">@L["Load more"]</button>
+          }
+        </div>
+      </div>
+    }
+    else
+    {
+      <div class="mud-tabs-panels" role="tabpanel" id="@($"{_id}-all")" aria-labelledby="@($"{_id}-all-tab")">
+        <UserPicker Multiple="_multiple" Selected="_selected" SelectedChanged="AllMembersChanged" />
+      </div>
+    }
+  </div>
+</div>
+<div class="mud-dialog-actions">
+  <button type="button" class="mud-button-root mud-button-text mud-button-medium" @onclick="() => Dialog.Cancel()">@L["Cancel"]</button>
+  <button type="button" class="mud-button-root mud-button-filled mud-button-primary mud-button-medium" disabled="@(!_ready || (!_multiple && _selected.Count == 0))"
+          @onclick="Choose">
+    @(_multiple && _selected.Count > 0 ? L["Choose ({0})", _selected.Count] : L["Choose"])
+  </button>
+</div>
+
+@code {
+  public const string DialogId = "Module.Organization/pick-person";
+  private const string Suspended = "Suspended";
+  private const string NoAccount = "NoAccount";
+  private const int PageSize = 20;
+
+  private enum Tab { Organization, AllMembers }
+
+  [CascadingParameter] private IDialogReference Dialog { get; set; } = default!;
+
+  private readonly string _id = $"og-pick-{Guid.NewGuid():n}";
+  private readonly List<LocalPersonDto> _people = [];
+  private IStringLocalizer? _l;
+  private OrganizationClient? _api;
+  private List<UserItem> _selected = [];
+  private IReadOnlyList<(DirectoryUnitDto Unit, int Depth)> _units = [];
+  private IReadOnlyList<LocalPositionDto> _positions = [];
+  private CancellationTokenSource? _searchCts;
+  private Tab _tab = Tab.Organization;
+  private bool _multiple;
+  private bool _ready;
+  private bool _loading;
+  private bool _hasMore;
+  private bool _subUnits = true;
+  private Guid? _unitId;
+  private string? _position;
+  private string _q = "";
+  private string? _error;
+
+  private IStringLocalizer L => _l ??= Texts.Create(typeof(OrganizationPageBase));
+
+  /// <summary>This deployment's local API (the tenant's replica), always through the gateway.</summary>
+  private OrganizationClient Api => _api ??= new OrganizationClient(HttpClients.CreateClient(HttpClientNames.WebApi));
+
+  private string Name(string? en, string? ar) => Names.Pick(en, ar, Locale.Culture);
+
+  protected override async Task OnInitializedAsync()
+  {
+    var parameters = Dialog.GetParameters<PickerParameters>() ?? new PickerParameters();
+    _multiple = parameters.Multiple;
+    var ids = (parameters.Selected ?? []).Where(id => !string.IsNullOrWhiteSpace(id)).Distinct(StringComparer.Ordinal).ToList();
+    var resolving = ids.Count == 0 ? Task.FromResult<IReadOnlyDictionary<string, UserItem>>(new Dictionary<string, UserItem>()) : Users.ResolveAsync(ids);
+    await LoadFiltersAsync();
+    if (Guid.TryParse(parameters.UnitId, out var start) && _units.Any(u => u.Unit.Id == start)) _unitId = start;
+
+    var known = await resolving;
+    // Ids that are not members (any more) are dropped, as in the host's picker: choosing again keeps only people who can be picked.
+    _selected = ids.Where(known.ContainsKey).Select(id => known[id]).ToList();
+    if (!_multiple) _selected = _selected.Take(1).ToList();
+    _ready = true;
+    await LoadAsync(reset: true);
+  }
+
+  private async Task LoadFiltersAsync()
+  {
+    try
+    {
+      var units = await Api.ListLocalUnitsAsync();
+      _units = Ordered(units.Where(u => u.InTenant).ToList());
+      _positions = await Api.ListLocalPositionsAsync();
+    }
+    catch (Exception e) when (e is OrganizationApiException or HttpRequestException)
+    {
+      _error = Message(e); // the list below says so again if the search fails too
+    }
+  }
+
+  /// <summary>The units as a tree, parents before children, siblings by name.</summary>
+  private IReadOnlyList<(DirectoryUnitDto, int)> Ordered(IReadOnlyList<DirectoryUnitDto> units)
+  {
+    var ids = units.Select(u => u.Id).ToHashSet();
+    var children = units.ToLookup(u => u.ParentId is { } p && ids.Contains(p) ? p : (Guid?)null);
+    var list = new List<(DirectoryUnitDto, int)>();
+    void Walk(Guid? parent, int depth)
+    {
+      foreach (var unit in children[parent].OrderBy(u => Name(u.NameEn, u.NameAr), StringComparer.CurrentCultureIgnoreCase))
+      {
+        list.Add((unit, depth));
+        Walk(unit.Id, depth + 1);
+      }
+    }
+    Walk(null, 0);
+    return list;
+  }
+
+  private string Where(LocalPersonDto person)
+  {
+    var unit = Name(person.UnitNameEn, person.UnitNameAr);
+    var position = person.PositionKey is null ? null : Name(person.PositionNameEn ?? person.PositionKey, person.PositionNameAr);
+    return position is { Length: > 0 } ? $"{unit} · {position}" : unit;
+  }
+
+  private Task UnitChanged(ChangeEventArgs e)
+  {
+    _unitId = Guid.TryParse(e.Value as string, out var id) ? id : null;
+    return LoadAsync(reset: true);
+  }
+
+  private Task SubUnitsChanged(ChangeEventArgs e)
+  {
+    _subUnits = e.Value is true;
+    return LoadAsync(reset: true);
+  }
+
+  private Task PositionChanged(ChangeEventArgs e)
+  {
+    _position = e.Value as string is { Length: > 0 } key ? key : null;
+    return LoadAsync(reset: true);
+  }
+
+  private async Task QueryChanged(ChangeEventArgs e)
+  {
+    _q = e.Value as string ?? "";
+    var cts = Restart(); // a newer keystroke cancels this search
+    try { await Task.Delay(250, cts.Token); }
+    catch (TaskCanceledException) { return; }
+    await LoadAsync(reset: true, cts);
+  }
+
+  private CancellationTokenSource Restart()
+  {
+    _searchCts?.Cancel();
+    _searchCts?.Dispose();
+    return _searchCts = new CancellationTokenSource();
+  }
+
+  private async Task LoadAsync(bool reset, CancellationTokenSource? cts = null)
+  {
+    cts ??= Restart();
+    if (reset) { _people.Clear(); _hasMore = false; }
+    _loading = true;
+    _error = null;
+    StateHasChanged();
+    try
+    {
+      var page = await Api.SearchLocalPeopleAsync(new LocalPeopleRequest
+      {
+        Q = string.IsNullOrWhiteSpace(_q) ? null : _q.Trim(),
+        UnitId = _unitId,
+        IncludeSubUnits = _unitId is not null && _subUnits,
+        PositionKey = _position,
+        Skip = _people.Count,
+        Take = PageSize
+      }, cts.Token);
+      if (cts.IsCancellationRequested) return;
+      _people.AddRange(page.Items.Where(p => _people.All(x => x.UserId != p.UserId)));
+      _hasMore = page.HasMore;
+    }
+    catch (OperationCanceledException) { return; }
+    catch (Exception e) when (e is OrganizationApiException or HttpRequestException)
+    {
+      _error = Message(e);
+    }
+    finally
+    {
+      if (!cts.IsCancellationRequested) _loading = false;
+    }
+    StateHasChanged();
+  }
+
+  private string Message(Exception e) => e switch
+  {
+    OrganizationApiException { StatusCode: 403 } api => OrganizationPageBase.ProblemDetail(api) ?? L["You may not read the members of this unit."],
+    OrganizationApiException { StatusCode: 503 } => L["The members of this tenant could not be read. Try again in a moment."],
+    _ => L["Could not load the people."]
+  };
+
+  private void Toggle(LocalPersonDto person)
+  {
+    if (person.Status == NoAccount) return;
+    if (_selected.Any(s => s.UserId == person.UserId))
+    {
+      Remove(person.UserId);
+      return;
+    }
+    var item = new UserItem(person.UserId, person.DisplayName, person.Email, person.Status == Suspended ? UserItem.Suspended : UserItem.Active);
+    _selected = _multiple ? [.. _selected, item] : [item];
+  }
+
+  private void Remove(string userId) => _selected = _selected.Where(s => s.UserId != userId).ToList();
+
+  private void AllMembersChanged(IReadOnlyList<UserItem> selected) => _selected = [.. selected];
+
+  private void Choose() =>
+    Dialog.Close(new PickerResult(
+      _selected.Select(p => p.UserId).ToList(),
+      _selected.Select(p => new PickedItem(p.UserId, p.DisplayName, Detail: p.Email)).ToList()));
+
+  public void Dispose()
+  {
+    _searchCts?.Cancel();
+    _searchCts?.Dispose();
+  }
+}

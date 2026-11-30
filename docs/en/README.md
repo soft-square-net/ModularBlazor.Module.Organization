@@ -26,6 +26,7 @@ Deployment A (central)                         Deployment B (a connector)
 | [Tenant seeds](seeds.md) | how a unit gets its own tenant in a deployment, and the status it reports |
 | [Post categories](categories.md) | a Section's categories, the wildcard `*` (all categories), and how consumers match it |
 | [Tenant links](links.md) | the links skeleton between sibling tenants |
+| [User picker](user-picker.md) | the `picker:user` dialog, who gets it, what it shows, its routes and the `organization.people` lookup |
 | [Troubleshooting](troubleshooting.md) | symptoms, causes and fixes, including two known gaps of this preview |
 
 The repo's [README](../../README.md) covers the API, building, the playground and the release steps.

@@ -3,7 +3,7 @@
   "info": {
     "title": "Organization",
     "description": "Organization: customers, the unit tree (Org > Sector > Department > Section), members, positions, tenant seeds and links. Central or Connector mode.",
-    "version": "0.1.0"
+    "version": "1.0.0-preview.3"
   },
   "servers": [
     {
@@ -1392,6 +1392,61 @@
           }
         }
       }
+    },
+    "/api/organization/local/people/search": {
+      "post": {
+        "tags": [
+          "Local people"
+        ],
+        "summary": "The tenant's people with a current membership, each once: by name, unit (and sub-units) and position. Email addresses and the member status come from the platform's member search.",
+        "operationId": "Organization_SearchLocalPeople",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocalPeopleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalPeoplePage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/organization/local/people/positions": {
+      "get": {
+        "tags": [
+          "Local people"
+        ],
+        "summary": "The positions of the tenant's org (org.read in some scope), for the user picker's position filter.",
+        "operationId": "Organization_ListLocalPositions",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LocalPositionDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1987,6 +2042,145 @@
         }
       },
       "JsonElement": { },
+      "LocalPeoplePage": {
+        "required": [
+          "items",
+          "hasMore",
+          "emailsIncluded"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LocalPersonDto"
+            }
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "emailsIncluded": {
+            "type": "boolean"
+          }
+        }
+      },
+      "LocalPeopleRequest": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unitId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "includeSubUnits": {
+            "type": "boolean",
+            "default": false
+          },
+          "positionKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "skip": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "take": {
+            "type": "integer",
+            "format": "int32",
+            "default": 20
+          }
+        }
+      },
+      "LocalPersonDto": {
+        "required": [
+          "userId",
+          "displayName",
+          "email",
+          "status",
+          "unitId",
+          "unitNameEn",
+          "unitNameAr",
+          "positionKey",
+          "positionNameEn",
+          "positionNameAr"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "unitNameEn": {
+            "type": "string"
+          },
+          "unitNameAr": {
+            "type": "string"
+          },
+          "positionKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "positionNameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "positionNameAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "LocalPositionDto": {
+        "required": [
+          "key",
+          "nameEn",
+          "nameAr"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string"
+          }
+        }
+      },
       "MembershipDto": {
         "required": [
           "id",
@@ -2943,6 +3137,9 @@
     },
     {
       "name": "Local units"
+    },
+    {
+      "name": "Local people"
     }
   ]
 }

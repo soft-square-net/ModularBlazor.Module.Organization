@@ -137,16 +137,39 @@
   <ChildContent>
     @if (_person is { } p)
     {
+      @if (p.Id is null && !p.OtherIdentity)
+      {
+        @* A new person: a member of this tenant, from the platform's member search only (they are not in the org yet). *@
+        <div class="og-identity">
+          <MemberField Label="@L["User"]" Required Value="@p.Subject" ValueChanged="v => p.Subject = v ?? string.Empty" OnPicked="person => Prefill(p, person)"
+                       HelperText="@L["A member of this tenant. Their user id is saved; it cannot change."]" />
+          <div class="og-identity__other">
+            <button type="button" class="mud-button-root mud-button-text mud-button-primary mud-button-small"
+                    @onclick="() => { p.OtherIdentity = true; p.Subject = string.Empty; }">@L["Other identity…"]</button>
+            <span class="mud-typography-caption og-muted">@L["For a user of another deployment: type the token issuer and subject."]</span>
+          </div>
+        </div>
+      }
       <div class="og-grid">
-        <div class="mud-input-control">
-          <label class="mud-input-label" for="og-p-iss">@L["Issuer"]<span class="mud-required"> *</span></label>
-          <div class="mud-input-wrapper"><input id="og-p-iss" class="mud-input-slot" dir="ltr" @bind="p.Issuer" disabled="@(p.Id is not null)" /></div>
-        </div>
-        <div class="mud-input-control">
-          <label class="mud-input-label" for="og-p-sub">@L["Subject"]<span class="mud-required"> *</span></label>
-          <div class="mud-input-wrapper"><input id="og-p-sub" class="mud-input-slot" dir="ltr" @bind="p.Subject" disabled="@(p.Id is not null)" /></div>
-          <div class="mud-input-helper-text">@L["The user's id in the identity service (the token's sub). It cannot change."]</div>
-        </div>
+        @if (p.Id is not null || p.OtherIdentity)
+        {
+          <div class="mud-input-control">
+            <label class="mud-input-label" for="og-p-iss">@L["Issuer"]<span class="mud-required"> *</span></label>
+            <div class="mud-input-wrapper"><input id="og-p-iss" class="mud-input-slot" dir="ltr" @bind="p.Issuer" disabled="@(p.Id is not null)" /></div>
+          </div>
+          <div class="mud-input-control">
+            <label class="mud-input-label" for="og-p-sub">@L["Subject"]<span class="mud-required"> *</span></label>
+            <div class="mud-input-wrapper"><input id="og-p-sub" class="mud-input-slot" dir="ltr" @bind="p.Subject" disabled="@(p.Id is not null)" /></div>
+            <div class="mud-input-helper-text">@L["The user's id in the identity service (the token's sub). It cannot change."]</div>
+          </div>
+          @if (p.Id is null)
+          {
+            <div class="og-wide">
+              <button type="button" class="mud-button-root mud-button-text mud-button-primary mud-button-small"
+                      @onclick="() => { p.OtherIdentity = false; p.Issuer = Caller.Issuer ?? string.Empty; p.Subject = string.Empty; }">@L["Pick a member of this tenant"]</button>
+            </div>
+          }
+        }
         <div class="mud-input-control">
           <label class="mud-input-label" for="og-p-name">@L["Display name"]<span class="mud-required"> *</span></label>
           <div class="mud-input-wrapper"><input id="og-p-name" class="mud-input-slot" dir="auto" @bind="p.DisplayName" maxlength="200" /></div>
@@ -274,6 +297,9 @@
     public string? EmployeeNumber { get; set; }
     public string? JobTitle { get; set; }
     public DateTime? HiredOn { get; set; }
+
+    /// <summary>A new person typed as issuer and subject (a user of another deployment), not picked from this one's members.</summary>
+    public bool OtherIdentity { get; set; }
   }
 
   private sealed class MembershipForm
@@ -375,7 +401,9 @@
     _formError = null;
     if (string.IsNullOrWhiteSpace(p.Issuer) || string.IsNullOrWhiteSpace(p.Subject) || string.IsNullOrWhiteSpace(p.DisplayName))
     {
-      _formError = L["Enter the issuer, the subject and the display name."];
+      _formError = p.Id is null && !p.OtherIdentity
+        ? L["Pick the user and enter the display name."]
+        : L["Enter the issuer, the subject and the display name."];
       return;
     }
     EmployeeProfileDto? employee = p.IsEmployee
@@ -397,6 +425,14 @@
   }
 
   private static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+
+  /// <summary>A member picked for a new person: this deployment's issuer, and the name (and address, if shown) when still empty.</summary>
+  private void Prefill(PersonForm p, UserItem person)
+  {
+    p.Issuer = Caller.Issuer ?? string.Empty;
+    if (string.IsNullOrWhiteSpace(p.DisplayName)) p.DisplayName = person.DisplayName;
+    if (string.IsNullOrWhiteSpace(p.Email) && person.Email is { Length: > 0 } email) p.Email = email;
+  }
 
   // ───────── memberships ─────────
 

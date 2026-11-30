@@ -84,3 +84,20 @@
 .og-states li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 
 .og-modal .mud-dialog { max-inline-size: 95vw; }
+
+/* The user picker dialog (Module.Organization/pick-person): two tabs over one selection. */
+.og-picker { display: flex; flex-direction: column; gap: 12px; }
+.og-picker__tabs .mud-tab.active { box-shadow: inset 0 -3px 0 var(--mud-palette-primary); }
+.og-picker__filters { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-end; margin-block-end: 12px; }
+.og-picker__unit { flex: 2 1 220px; margin: 0; }
+.og-picker__position { flex: 1 1 160px; margin: 0; }
+.og-picker__subunits { margin-block-end: 8px; }
+.og-picker__row { align-items: center; }
+.og-picker__row--disabled { opacity: .6; cursor: not-allowed; }
+.og-picker__who { display: flex; flex-direction: column; min-inline-size: 0; flex: 1 1 auto; }
+.og-picker__email { color: var(--mud-palette-text-secondary); }
+.og-picker__mark { font-size: .75rem; color: var(--mud-palette-text-secondary); margin-inline-start: 4px; }
+
+/* A user field with the "other identity" boxes (Orgs: customer admins; People: a new person). */
+.og-identity { display: flex; flex-direction: column; gap: 4px; }
+.og-identity__other { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

@@ -1,0 +1,154 @@
+@using soft.square.net.ModularBlazor.Abstractions.Lookups
+@using soft.square.net.ModularBlazor.Abstractions.Users
+@inject IUserSearchService Users
+@inject IModuleDialogs Dialogs
+@inject IStringLocalizerFactory Texts
+
+@*
+  One member of the tenant, picked from the platform's member search only: type a name, or "Browse…" for the host's
+  picker ("platform/pick-user", by id, never the picker:user provider, which would be this module's own Organization
+  picker). For a new person of the org, who is not in it yet. Holds the user id (the token's sub); OnPicked gives the
+  person (name, and email address when the user may see it) so the form can fill in what it knows.
+    <MemberField Label="User" @bind-Value="p.Subject" OnPicked="Prefill" />
+*@
+
+<div class="mud-input-control og-member-field">
+  @if (Label is { Length: > 0 })
+  {
+    <label class="mud-input-label" for="@_id">@Label@if (Required) {<span class="mud-required" aria-hidden="true"> *</span>}</label>
+  }
+  @if (!string.IsNullOrWhiteSpace(Value) && !_changing)
+  {
+    <div class="mud-lookup-picker__chips">
+      <span class="mud-lookup-chip mud-lookup-chip--selected" title="@(_person?.Email ?? Value)">
+        <bdi>@(_person?.DisplayName ?? (_resolving ? L["Loading…"] : L["Unknown user"]))</bdi>
+        @if (_person?.Email is { } email)
+        {
+          <span class="og-picker__mark" dir="ltr">@email</span>
+        }
+        @if (_person?.IsSuspended == true)
+        {
+          <span class="og-picker__mark">@L["Suspended"]</span>
+        }
+        <button type="button" aria-label="@L["Remove {0}", _person?.DisplayName ?? Value]" @onclick="() => SetAsync(null)">✕</button>
+      </span>
+      <button type="button" class="mud-button-root mud-button-text mud-button-primary mud-button-small" @onclick="() => _changing = true">@L["Change"]</button>
+    </div>
+  }
+  else
+  {
+    <div class="og-row" id="@_id">
+      <div class="og-grow">
+        <LookupAutocomplete Source="SearchAsync" Placeholder="@L["Type a name…"]" MinChars="0" Value="_pick" ValueChanged="PickedAsync" />
+      </div>
+      <button type="button" class="mud-button-root mud-button-outlined mud-button-primary mud-button-small" @onclick="BrowseAsync">@L["Browse…"]</button>
+    </div>
+  }
+  @if (_notice is not null)
+  {
+    <span class="mud-input-helper-text mud-input-error" role="alert">@_notice</span>
+  }
+  else if (HelperText is { Length: > 0 })
+  {
+    <span class="mud-input-helper-text">@HelperText</span>
+  }
+</div>
+
+@code {
+  /// <summary>The host's user picker: the platform's member search only.</summary>
+  public const string HostPickerId = "platform/pick-user";
+
+  [Parameter] public string? Label { get; set; }
+  [Parameter] public string? HelperText { get; set; }
+  [Parameter] public bool Required { get; set; }
+
+  /// <summary>The user id.</summary>
+  [Parameter] public string? Value { get; set; }
+  [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+
+  /// <summary>The person picked (not raised when the value is cleared).</summary>
+  [Parameter] public EventCallback<UserItem> OnPicked { get; set; }
+
+  private readonly string _id = $"og-member-{Guid.NewGuid():n}";
+  private IStringLocalizer? _l;
+  private UserItem? _person;
+  private LookupItem? _pick;
+  private readonly Dictionary<string, UserItem> _found = new(StringComparer.Ordinal);
+  private bool _resolving;
+  private bool _changing;
+  private string? _notice;
+
+  private IStringLocalizer L => _l ??= Texts.Create(typeof(OrganizationPageBase));
+
+  protected override async Task OnParametersSetAsync()
+  {
+    if (string.IsNullOrWhiteSpace(Value)) { _person = null; return; }
+    if (_person?.UserId == Value) return;
+    if (_found.TryGetValue(Value, out var found)) { _person = found; return; }
+    _resolving = true;
+    _person = (await Users.ResolveAsync([Value])).GetValueOrDefault(Value);
+    _resolving = false;
+  }
+
+  private async Task<LookupPage> SearchAsync(LookupQuery query, CancellationToken ct)
+  {
+    try
+    {
+      var page = await Users.SearchAsync(query.Q, query.Skip, query.Take, ct);
+      foreach (var person in page.Items) _found[person.UserId] = person;
+      return new LookupPage(page.Items.Select(p => new LookupItem(p.UserId, p.DisplayName)
+      {
+        Extra = Detail(p) is { Length: > 0 } detail ? new Dictionary<string, string?> { ["detail"] = detail } : null
+      }).ToList(), page.HasMore);
+    }
+    catch (UserSearchException e)
+    {
+      throw new InvalidOperationException(e.Message, e); // the autocomplete shows "Could not load the list"
+    }
+  }
+
+  private string Detail(UserItem p) =>
+    string.Join(" · ", new[] { p.Email, p.IsSuspended ? L["Suspended"].Value : null }.OfType<string>());
+
+  private async Task PickedAsync(LookupItem? item)
+  {
+    _pick = item;
+    if (item is null) return;
+    await PickAsync(_found.GetValueOrDefault(item.Key) ?? new UserItem(item.Key, item.Text));
+    _pick = null;
+  }
+
+  private async Task BrowseAsync()
+  {
+    _notice = null;
+    DialogResult result;
+    try
+    {
+      result = await Dialogs.ShowAsync(HostPickerId, new PickerParameters(false, string.IsNullOrWhiteSpace(Value) ? [] : [Value]),
+        new DialogOptions { Title = L["Choose a person"] });
+    }
+    catch (ModuleDialogException)
+    {
+      _notice = L["The user picker is not available."];
+      return;
+    }
+    if (result.Canceled || result.As<PickerResult>()?.Items.FirstOrDefault() is not { } item) return;
+    await PickAsync(_found.GetValueOrDefault(item.Id) ?? new UserItem(item.Id, item.Text, item.Detail));
+  }
+
+  private async Task PickAsync(UserItem person)
+  {
+    _found[person.UserId] = person;
+    _person = person;
+    await SetAsync(person.UserId);
+    await OnPicked.InvokeAsync(person);
+  }
+
+  private async Task SetAsync(string? id)
+  {
+    _changing = false;
+    Value = id;
+    if (id is null) _person = null;
+    await ValueChanged.InvokeAsync(id);
+  }
+}

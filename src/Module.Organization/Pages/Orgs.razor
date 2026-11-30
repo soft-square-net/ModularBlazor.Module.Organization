@@ -57,10 +57,13 @@
       </div>
 
       <h3 class="mud-typography mud-typography-subtitle1">@L["Customer admins"]</h3>
-      <p class="mud-input-helper-text">@L["Identities (token issuer and subject) that may do everything in this organization."]</p>
+      <p class="mud-input-helper-text">@L["People who may do everything in this organization: members of this tenant, or identities (token issuer and subject) of another deployment."]</p>
+      <UserField Label="@L["Members of this tenant"]" Multiple Values="LocalAdmins(_form)" ValuesChanged="ids => SetLocalAdmins(_form, ids)"
+                 PickerTitle="@L["Choose admins"]" />
       @for (var i = 0; i < _form.Admins.Count; i++)
       {
         var index = i;
+        if (!_form.Admins[index].Typed) continue;
         <div class="og-row">
           <div class="mud-input-wrapper mud-input-wrapper--dense og-grow">
             <input class="mud-input-slot" dir="ltr" aria-label="@L["Issuer"]" placeholder="@L["Issuer"]" @bind="_form.Admins[index].Issuer" />
@@ -72,7 +75,8 @@
         </div>
       }
       <div class="og-row-actions">
-        <button type="button" class="mud-button-root mud-button-text mud-button-primary mud-button-small" @onclick="() => _form.Admins.Add(new AdminRow { Issuer = Caller.Issuer ?? string.Empty })">@L["Add admin"]</button>
+        <button type="button" class="mud-button-root mud-button-text mud-button-primary mud-button-small"
+                @onclick="() => _form.Admins.Add(new AdminRow { Issuer = string.Empty, Typed = true })">@L["Other identity…"]</button>
         @if (Caller.Subject is { } me && !_form.Admins.Any(a => a.Subject == me))
         {
           <button type="button" class="mud-button-root mud-button-text mud-button-primary mud-button-small" @onclick="() => _form.Admins.Add(new AdminRow { Issuer = Caller.Issuer ?? string.Empty, Subject = me })">@L["Add me"]</button>
@@ -95,7 +99,26 @@
   {
     public string Issuer { get; set; } = "";
     public string Subject { get; set; } = "";
+
+    /// <summary>Typed as issuer and subject (an identity of another deployment), not picked from this tenant's members.</summary>
+    public bool Typed { get; set; }
   }
+
+  /// <summary>The admins who are members of this tenant (this deployment's issuer), shown in the user field.</summary>
+  private IReadOnlyList<string> LocalAdmins(OrgForm form) =>
+    [.. form.Admins.Where(a => !a.Typed && !string.IsNullOrWhiteSpace(a.Subject)).Select(a => a.Subject)];
+
+  /// <summary>The user field changed: its people replace the picked admins; typed identities stay.</summary>
+  private void SetLocalAdmins(OrgForm form, IReadOnlyList<string> ids)
+  {
+    var issuer = Caller.Issuer ?? string.Empty;
+    var kept = form.Admins.Where(a => !a.Typed).ToDictionary(a => a.Subject, StringComparer.Ordinal);
+    var picked = ids.Select(id => kept.GetValueOrDefault(id) ?? new AdminRow { Issuer = issuer, Subject = id }).ToList();
+    form.Admins = [.. picked, .. form.Admins.Where(a => a.Typed)];
+  }
+
+  /// <summary>A saved admin of another issuer than this deployment's is shown as typed text: this tenant cannot find them.</summary>
+  private bool IsForeign(OrgAdminDto admin) => !string.Equals(admin.Issuer, Caller.Issuer ?? string.Empty, StringComparison.Ordinal);
 
   private sealed class OrgForm
   {
@@ -174,7 +197,7 @@
       _form = new OrgForm
       {
         Id = org.Id, Version = org.Version, Key = org.Key, NameEn = org.NameEn, NameAr = org.NameAr, Original = org.Admins,
-        Admins = [.. org.Admins.Select(a => new AdminRow { Issuer = a.Issuer, Subject = a.Subject })],
+        Admins = [.. org.Admins.Select(a => new AdminRow { Issuer = a.Issuer, Subject = a.Subject, Typed = IsForeign(a) })],
       };
     }
     return Task.CompletedTask;
