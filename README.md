@@ -155,11 +155,21 @@ Every deployment runs it; it is active once `Organization:CentralUrl` names the 
   its dates, or goes away because its unit moved out of the tenant, shows at the next reload (the page reloads when its
   window gets focus).
 
+- **User picker.** With platform 1.0.0-preview.15 the module provides `picker:user`: the dialog
+  `Module.Organization/pick-person`, offered before the host's `platform/pick-user` to users who hold `org.read` (others
+  get the host's picker). Its "Organization" tab lists the tenant's people by unit (with or without its sub-units),
+  position and name; its "All members" tab is the platform's member search. Every `UserField` of every module opens it.
+  Email addresses come from the platform's member search only (`users.email.read`, decided by the WebApi). Details:
+  [docs/en/user-picker.md](docs/en/user-picker.md).
+
 | Local route (tenant required, signed in) | What |
 | --- | --- |
 | `GET /local/units` | the tenant's units and its root unit's ancestors (`inTenant: false`), root first |
 | `GET /local/units/{unitId}`, `.../ancestors`, `.../categories` | one unit, its ancestors, its post categories |
 | `GET /local/units/{unitId}/members` | its memberships (`org.read` on the unit or above it) |
+| `POST /local/people/search` | the user picker's list: people with a current membership, once each, by name, unit (and sub-units) and position; only the units the caller may read (`org.read`); member status and email address from the platform's member search |
+| `GET /local/people/positions` | the org's positions, for the picker's position filter (`org.read` somewhere) |
+| `GET /lookups/people` | the lookup `organization.people` (see "User picker") |
 
 ## Building
 
@@ -238,7 +248,12 @@ publishes the packages to the soft-square-net GitHub Packages feed. A tag that d
 
 ### 1.0.0-preview.3 (not released yet)
 
-- **Platform 1.0.0-preview.10.** Built with its Module SDK and packages, and needs preview.10 hosts.
+- **Platform 1.0.0-preview.15.** Built with its Module SDK and packages, and needs preview.15 hosts (the user picker
+  contract: `picker:user`, `UserField`, the member search, dialog permissions).
+- **User picker.** The dialog `Module.Organization/pick-person` (`picker:user`, `org.read`), the routes
+  `local/people/search` and `local/people/positions`, and the lookup `organization.people`. The Organizations page picks
+  customer admins with a user field (identities of other deployments are still typed), and a new person is picked from
+  the platform's member search. See [docs/en/user-picker.md](docs/en/user-picker.md).
 - **Unit items in "My work".** An item assigned to a unit is listed for the unit's current, direct members
   (`IUnitMembershipSource`, see "My work" above).
 - No database migration since 1.0.0-preview.2.

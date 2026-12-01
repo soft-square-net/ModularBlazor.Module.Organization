@@ -27,4 +27,18 @@ public static class LocalEndpoints
                 (await sender.Send(new GetLocalMembersQuery(unitId), ct)).ToOkResult())
             .WithName("Organization_GetLocalMembers").WithSummary("A unit's memberships (org.read on the unit or above it).");
     }
+
+    /// <summary>/local/people: the tenant's people for the Organization user picker (org.read on the units searched).</summary>
+    public static void MapPeople(IEndpointRouteBuilder people)
+    {
+        people.MapPost("/search", async Task<Results<Ok<LocalPeoplePage>, ProblemHttpResult>> (LocalPeopleRequest request, ISender sender, CancellationToken ct) =>
+                (await sender.Send(new SearchLocalPeopleQuery(request), ct)).ToOkResult())
+            .WithName("Organization_SearchLocalPeople")
+            .WithSummary("The tenant's people with a current membership, each once: by name, unit (and sub-units) and position. Email addresses and the member status come from the platform's member search.");
+
+        people.MapGet("/positions", async Task<Results<Ok<IReadOnlyList<LocalPositionDto>>, ProblemHttpResult>> (ISender sender, CancellationToken ct) =>
+                (await sender.Send(new ListLocalPositionsQuery(), ct)).ToOkResult())
+            .WithName("Organization_ListLocalPositions")
+            .WithSummary("The positions of the tenant's org (org.read in some scope), for the user picker's position filter.");
+    }
 }
