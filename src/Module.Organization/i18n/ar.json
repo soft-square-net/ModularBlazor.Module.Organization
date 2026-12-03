@@ -272,7 +272,7 @@
   "The Taxonomies terms could not be read: the server answered {0}. Try again.": "تعذّرت قراءة مصطلحات التصنيفات: أجاب الخادم بالرمز {0}. أعد المحاولة.",
   "The Taxonomies terms could not be read: the server can't be reached. Try again.": "تعذّرت قراءة مصطلحات التصنيفات: لا يمكن الوصول إلى الخادم. أعد المحاولة.",
   "The Taxonomies terms could not be read: the server's answer was not understood. Try again.": "تعذّرت قراءة مصطلحات التصنيفات: لم يُفهم رد الخادم. أعد المحاولة.",
-  "The Taxonomies terms could not be read ({0}). Try again.": "تعذّرت قراءة مصطلحات التصنيفات ({0}). أعد المحاولة."
+  "The Taxonomies terms could not be read ({0}). Try again.": "تعذّرت قراءة مصطلحات التصنيفات ({0}). أعد المحاولة.",
   "Not listed? Add them on this page first (Add person).": "غير موجود في القائمة؟ أضفه أولًا من هذه الصفحة (إضافة شخص).",
   "Type a name to add an admin…": "اكتب اسمًا لإضافة مسؤول…",
 
