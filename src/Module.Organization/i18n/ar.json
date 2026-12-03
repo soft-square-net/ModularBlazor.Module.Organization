@@ -280,5 +280,27 @@
   "Where to look": "أين تبحث",
   "You may not read the members of this unit.": "لا يحق لك قراءة أعضاء هذه الوحدة.",
   "Not listed? Add them on this page first (Add person).": "غير موجود في القائمة؟ أضفه أولًا من هذه الصفحة (إضافة شخص).",
-  "Type a name to add an admin…": "اكتب اسمًا لإضافة مسؤول…"
+  "Type a name to add an admin…": "اكتب اسمًا لإضافة مسؤول…",
+
+  "New user…": "مستخدم جديد…",
+  "New user": "مستخدم جديد",
+  "Account for {0}": "حساب {0}",
+  "Creates the account in this tenant ({0}) on the identity service and adds the person to this organization. An address that has an account already is invited instead.": "ينشئ الحساب في هذا المستأجر ({0}) بخدمة الهوية ويضيف الشخص إلى هذه المؤسسة. أما العنوان الذي له حساب بالفعل فيُدعى بدلًا من ذلك.",
+  "Role in the tenant": "الدور في المستأجر",
+  "Member": "عضو",
+  "Tenant admin (manages the tenant's members)": "مسؤول المستأجر (يدير أعضاء المستأجر)",
+  "On the identity service. What they may do in the organization comes from their memberships and positions.": "في خدمة الهوية. أما ما يحق له في المؤسسة فيأتي من عضوياته ومناصبه.",
+  "The account is invited, but the person was not added: {0} Add them with Add person.": "تمت دعوة الحساب، لكن لم تتم إضافة الشخص: {0} أضفه عبر «إضافة شخص».",
+  "No email is sent yet: give this link to {0} yourself. They choose a password there, then sign in and accept the invitation. It works once, until {1}.": "لا يُرسَل بريد إلكتروني بعد: أعطِ هذا الرابط لـ {0} بنفسك. يختار كلمة المرور من خلاله، ثم يسجّل الدخول ويقبل الدعوة. يعمل مرة واحدة حتى {1}.",
+  "Set-password link": "رابط تعيين كلمة المرور",
+  "Copy": "نسخ",
+  "Lost it? Administration → Members issues a new link.": "فقدته؟ تُصدر صفحة الإدارة ← الأعضاء رابطًا جديدًا.",
+  "{0} has an account already: they accept the invitation the next time they sign in.": "لدى {0} حساب بالفعل: يقبل الدعوة عند تسجيل الدخول في المرة القادمة.",
+  "Create": "إنشاء",
+  "Done": "تم",
+  "Enter the email address and the display name.": "أدخل عنوان البريد الإلكتروني والاسم المعروض.",
+  "Creating accounts needs a platform admin or an admin of this tenant on the identity service.": "إنشاء الحسابات يتطلب مسؤول المنصة أو مسؤول هذا المستأجر في خدمة الهوية.",
+  "{0} is a member of this tenant already: use Add person and pick them.": "{0} عضو في هذا المستأجر بالفعل: استخدم «إضافة شخص» واختره.",
+  "Link copied.": "تم نسخ الرابط.",
+  "Could not copy; select the link and copy it.": "تعذّر النسخ؛ حدّد الرابط وانسخه."
 }

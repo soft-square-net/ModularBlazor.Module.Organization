@@ -72,7 +72,7 @@ read. It has **no email addresses and no status**: use the dialog (or the platfo
   fill the empty boxes. **Other identity…** gives the typed issuer and subject instead.
 - **People → Add membership → Person** and **Tenant seeds → Tenant admins** (several): an autocomplete over the org's people
   (name, email address or user id), since a membership or a seed admin is someone already in the org. Someone not
-  listed is added first with **Add person**.
+  listed is added first with **Add person**, or, without an account yet, with **New user…** ([New user](new-user.md)).
 
 ## Checking it
 

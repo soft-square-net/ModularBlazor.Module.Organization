@@ -1,11 +1,18 @@
 @page "/organization/people"
 @inherits OrgPageBase
+@using Microsoft.JSInterop
+@using soft.square.net.ModularBlazor.Abstractions.Auth
+@inject ICurrentUserService Users
+@inject IJSRuntime JS
 
 @*
   The org's people (GET/POST/PUT .../persons): identities (token issuer and subject) with an optional employee
   profile. Their memberships (GET/POST/PUT/DELETE .../memberships): a person's place in a unit, with a position (whose
   permissions they then hold on the unit and below), between two dates; one primary membership per person.
   ?unit={id} shows the members of one unit (from the unit tree).
+  New user… creates the account too: it invites the address into the current tenant on the identity service
+  (Model/IdentityAccounts.cs, with the user's own token: platform admins and the tenant's admins only), adds the person
+  (this deployment's issuer + the account's user id) and shows the set-password link of a new account to copy.
 *@
 
 <PageHeader Title="@L["People"]" />
@@ -32,6 +39,10 @@
             @if (Rights.CanSomewhere(OrgPermissionNames.MembersManage))
             {
               <button type="button" class="mud-button-root mud-button-filled mud-button-primary mud-button-small" @onclick="() => OpenPerson(null)" disabled="@Busy">@L["Add person"]</button>
+              @if (_canCreateUsers)
+              {
+                <button type="button" class="mud-button-root mud-button-outlined mud-button-primary mud-button-small" @onclick="OpenNewUser" disabled="@Busy">@L["New user…"]</button>
+              }
             }
           </div>
         </header>
@@ -212,6 +223,70 @@
   </Actions>
 </Modal>
 
+<Modal Open="_newUser is not null" Title="@(_newUser?.Created is null ? L["New user"] : L["Account for {0}", _newUser.DisplayName])" OnClose="CloseNewUser">
+  <ChildContent>
+    @if (_newUser is { Created: null } u)
+    {
+      <p class="mud-typography mud-typography-body2 og-muted og-intro">@L["Creates the account in this tenant ({0}) on the identity service and adds the person to this organization. An address that has an account already is invited instead.", _tenant ?? ""]</p>
+      <div class="og-grid">
+        <div class="mud-input-control">
+          <label class="mud-input-label" for="og-u-mail">@L["Email"]<span class="mud-required"> *</span></label>
+          <div class="mud-input-wrapper"><input id="og-u-mail" type="email" class="mud-input-slot" dir="ltr" @bind="u.Email" autocomplete="off" /></div>
+        </div>
+        <div class="mud-input-control">
+          <label class="mud-input-label" for="og-u-name">@L["Display name"]<span class="mud-required"> *</span></label>
+          <div class="mud-input-wrapper"><input id="og-u-name" class="mud-input-slot" dir="auto" @bind="u.DisplayName" maxlength="200" /></div>
+        </div>
+        <div class="mud-input-control">
+          <label class="mud-input-label" for="og-u-role">@L["Role in the tenant"]</label>
+          <div class="mud-input-wrapper mud-input-wrapper--select">
+            <select id="og-u-role" class="mud-input-slot" @bind="u.Role">
+              <option value="@IdentityAccounts.MemberRole">@L["Member"]</option>
+              <option value="@IdentityAccounts.TenantAdminRole">@L["Tenant admin (manages the tenant's members)"]</option>
+            </select>
+          </div>
+          <div class="mud-input-helper-text">@L["On the identity service. What they may do in the organization comes from their memberships and positions."]</div>
+        </div>
+      </div>
+      @if (_formError is not null)
+      {
+        <p class="mud-input-helper-text mud-input-error" role="alert">@_formError</p>
+      }
+    }
+    else if (_newUser is { Created: { } created } done)
+    {
+      @if (done.PersonError is not null)
+      {
+        <p class="mud-typography mud-typography-body2 og-error" role="alert">@L["The account is invited, but the person was not added: {0} Add them with Add person.", done.PersonError]</p>
+      }
+      @if (created.SetPasswordLink is { } link)
+      {
+        <p class="mud-typography mud-typography-body2">@L["No email is sent yet: give this link to {0} yourself. They choose a password there, then sign in and accept the invitation. It works once, until {1}.", done.Email, link.ExpiresAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")]</p>
+        <div class="og-copy">
+          <div class="mud-input-wrapper"><input class="mud-input-slot" dir="ltr" readonly value="@link.Url" aria-label="@L["Set-password link"]" onfocus="this.select()" /></div>
+          <button type="button" class="mud-button-root mud-button-filled mud-button-primary mud-button-medium" @onclick="() => CopyAsync(link.Url)">@L["Copy"]</button>
+        </div>
+        <p class="mud-input-helper-text">@L["Lost it? Administration → Members issues a new link."]</p>
+      }
+      else
+      {
+        <p class="mud-typography mud-typography-body2">@L["{0} has an account already: they accept the invitation the next time they sign in.", done.Email]</p>
+      }
+    }
+  </ChildContent>
+  <Actions>
+    @if (_newUser is { Created: null })
+    {
+      <button type="button" class="mud-button-root mud-button-text mud-button-surface mud-button-medium" @onclick="CloseNewUser">@L["Cancel"]</button>
+      <button type="button" class="mud-button-root mud-button-filled mud-button-primary mud-button-medium" @onclick="CreateUserAsync" disabled="@Busy">@L["Create"]</button>
+    }
+    else
+    {
+      <button type="button" class="mud-button-root mud-button-filled mud-button-primary mud-button-medium" @onclick="CloseNewUser">@L["Done"]</button>
+    }
+  </Actions>
+</Modal>
+
 <Modal Open="_membership is not null" Title="@(_membership?.Id is null ? L["Add membership"] : L["Edit membership"])" OnClose="() => _membership = null">
   <ChildContent>
     @if (_membership is { } m)
@@ -301,6 +376,19 @@
     public bool OtherIdentity { get; set; }
   }
 
+  private sealed class NewUserForm
+  {
+    public string Email { get; set; } = "";
+    public string DisplayName { get; set; } = "";
+    public string Role { get; set; } = IdentityAccounts.MemberRole;
+
+    /// <summary>The identity service's answer, once the account is invited: the form then shows the link.</summary>
+    public InvitedAccount? Created { get; set; }
+
+    /// <summary>The account is invited but adding the person failed: why.</summary>
+    public string? PersonError { get; set; }
+  }
+
   private sealed class MembershipForm
   {
     public Guid? Id { get; init; }
@@ -326,6 +414,9 @@
   private PersonForm? _person;
   private MembershipForm? _membership;
   private MembershipDto? _removing;
+  private NewUserForm? _newUser;
+  private string? _tenant;
+  private bool _canCreateUsers;
   private string? _formError;
 
   private IReadOnlyList<PersonDto> FilteredPersons =>
@@ -348,6 +439,21 @@
     _personId = null;
     _unitId = UnitQuery;
     await ReloadAsync();
+    await CheckNewUserAsync();
+  }
+
+  private IdentityAccounts Accounts => new(HttpClients.CreateClient(HttpClientNames.Identity));
+
+  /// <summary>
+  /// New user… only where it can work: signed in for a tenant, holding members.manage here, and allowed by the identity
+  /// service (a platform admin, or an admin of this tenant: it answers the member list).
+  /// </summary>
+  private async Task CheckNewUserAsync()
+  {
+    if (_tenant is null) _tenant = (await Users.GetUserInfoAsync())?.Tenant;
+    _canCreateUsers = _tenant is not null && Caller.Issuer is not null && Rights.CanSomewhere(OrgPermissionNames.MembersManage)
+        && await Accounts.CanInviteAsync(_tenant);
+    StateHasChanged();
   }
 
   private async Task ReloadAsync()
@@ -431,6 +537,74 @@
     p.Issuer = Caller.Issuer ?? string.Empty;
     if (string.IsNullOrWhiteSpace(p.DisplayName)) p.DisplayName = person.DisplayName;
     if (string.IsNullOrWhiteSpace(p.Email) && person.Email is { Length: > 0 } email) p.Email = email;
+  }
+
+  // ───────── new user (account + person) ─────────
+
+  private void OpenNewUser()
+  {
+    _formError = null;
+    _newUser = new NewUserForm();
+  }
+
+  private void CloseNewUser() => _newUser = null;
+
+  private async Task CreateUserAsync()
+  {
+    if (_newUser is not { Created: null } u || Org is not { } org || _tenant is not { } tenant || Caller.Issuer is not { } issuer) return;
+    _formError = null;
+    if (!IdentityAccounts.LooksLikeEmail(u.Email) || string.IsNullOrWhiteSpace(u.DisplayName))
+    {
+      _formError = L["Enter the email address and the display name."];
+      return;
+    }
+
+    InvitedAccount? invited = null;
+    await RunAsync(async () =>
+    {
+      try
+      {
+        invited = await Accounts.InviteAsync(tenant, u.Email, u.DisplayName, u.Role);
+      }
+      catch (IdentityAccountsException e)
+      {
+        _formError = e switch
+        {
+          { Status: System.Net.HttpStatusCode.Forbidden } => L["Creating accounts needs a platform admin or an admin of this tenant on the identity service."],
+          { Code: "already_member" } => L["{0} is a member of this tenant already: use Add person and pick them.", u.Email.Trim()],
+          _ => $"{(int)e.Status}: {e.Message}",
+        };
+      }
+    }, toast: false);
+    if (invited is null)
+    {
+      _formError ??= Error; // e.g. the identity service is not reachable
+      Error = null;
+      return;
+    }
+
+    // The account is there: from here on the dialog shows its link, whatever happens to the person.
+    u.Created = invited;
+    var added = await RunAsync(async () =>
+    {
+      var person = await Api.CreatePersonAsync(org.Id, IdentityAccounts.PersonOf(issuer, invited, u.DisplayName, u.Email));
+      _personId = person.Id;
+      await MudTail.ToastAsync(L["{0} saved.", person.DisplayName], "success");
+    }, ReloadAsync, toast: false);
+    if (!added) u.PersonError = Error;
+  }
+
+  private async Task CopyAsync(string text)
+  {
+    try
+    {
+      await JS.InvokeVoidAsync("navigator.clipboard.writeText", text);
+      await MudTail.ToastAsync(L["Link copied."], "success");
+    }
+    catch (JSException)
+    {
+      await MudTail.ToastAsync(L["Could not copy; select the link and copy it."], "warning");
+    }
   }
 
   // ───────── memberships ─────────
