@@ -1,15 +1,15 @@
-@using soft.square.net.ModularBlazor.Abstractions.Lookups
 @inject IStringLocalizerFactory Texts
 @inject IHttpClientFactory HttpClients
-@inject IServiceProvider Services
+@inject IModuleDialogs Dialogs
 
 @*
-  A Section's post categories, picked from the Content module (no reference to it): its lookup "content.categories"
-  when the lookup catalog has one, else GET api/content/categories through the gateway, in the user's current tenant.
-  At least one is needed (the editor checks it). "All categories" stores the wildcard "*" alone: the Section serves
-  every category (Multimedia, SEO), and the list is hidden while it is chosen. Saved ids that Content does not list (any more) stay as chips marked
-  unknown, so nothing is dropped silently; when Content cannot be read, an error says why and ids can be typed instead.
-  The lookup is read page by page (ContentCategorySource).
+  A Section's post categories: Taxonomies terms (Content's categories are terms), picked with the Taxonomies dialog
+  "Module.Taxonomies/pick-terms", opened by id (no reference to that module). The chips show the terms' names, read
+  from Taxonomies' term lookup through the gateway, in the user's current tenant. At least one is needed (the editor
+  checks it). "All categories" stores the wildcard "*" alone: the Section serves every category (Multimedia, SEO).
+  Saved ids that Taxonomies does not know (removed terms, or Content category ids of old such as "sports") stay as
+  chips marked unknown, so nothing is dropped silently; remove them with ✕. When the dialog is not in the user's
+  catalog, term ids can be typed instead; when the names can't be read, an error says why and the ids show.
 *@
 
 <div class="og-categories" role="group" aria-labelledby="@_id">
@@ -23,7 +23,7 @@
     <div class="mud-lookup-picker__chips" aria-label="@L["Selected categories"]">
       @foreach (var id in Selected)
       {
-        if (id == ContentCategories.All)
+        if (id == SectionCategories.All)
         {
           <span class="mud-lookup-chip mud-lookup-chip--selected" title="@L["Serves every category (for example Multimedia or SEO)"]">
             @L["All categories"]
@@ -31,11 +31,18 @@
           </span>
           continue;
         }
-        var known = _all?.FirstOrDefault(c => c.Id == id);
-        var unknown = known is null && _all is not null && _selectionChecked;
+        var known = _terms.GetValueOrDefault(id);
+        var unknown = IsUnknown(id);
         <span class="mud-lookup-chip mud-lookup-chip--selected @(unknown ? "og-chip--unknown" : "")"
-              title="@(unknown ? L["Content does not list this category."] : id)">
-          @(known?.Name ?? id)
+              title="@(unknown ? L["Taxonomies has no term with this id: remove it and choose a term."] : known?.Path ?? id)">
+          @if (unknown)
+          {
+            <span class="og-muted">@L["Unknown"]:</span> <bdi dir="ltr">@id</bdi>
+          }
+          else
+          {
+            @(known?.Name ?? id)
+          }
           <button type="button" aria-label="@L["Remove {0}", known?.Name ?? id]" @onclick="() => ToggleAsync(id)">✕</button>
         </span>
       }
@@ -43,61 +50,48 @@
   }
 
   <label class="mud-lookup-picker__row @(AllChosen ? "selected" : "")">
-    <input type="checkbox" class="mud-checkbox" checked="@AllChosen" @onchange="() => ToggleAsync(ContentCategories.All)" />
+    <input type="checkbox" class="mud-checkbox" checked="@AllChosen" @onchange="() => ToggleAsync(SectionCategories.All)" />
     <span class="mud-lookup-picker__text">@L["All categories"]</span>
     <span class="mud-lookup-picker__cell og-muted">@L["Serves every category (for example Multimedia or SEO)"]</span>
   </label>
 
-  @if (AllChosen)
+  @if (!AllChosen)
   {
-    @* the list is hidden while all categories are chosen *@
+    @if (Dialogs.IsAvailable(SectionCategories.PickTerms))
+    {
+      <div class="og-inline-add">
+        <button type="button" class="mud-button-root mud-button-outlined mud-button-primary mud-button-small" @onclick="ChooseAsync" disabled="@_loading">
+          @L["Choose terms…"]
+        </button>
+        <span class="mud-input-helper-text">@L["Post categories are Taxonomies terms."]</span>
+      </div>
+    }
+    else
+    {
+      <p class="mud-input-helper-text">@L["The Taxonomies term picker is not available to you. Type term ids instead."]</p>
+      <div class="og-inline-add">
+        <div class="mud-input-wrapper mud-input-wrapper--dense">
+          <input class="mud-input-slot" inputmode="numeric" dir="ltr" aria-label="@L["Term id"]" placeholder="@L["Term id"]" @bind="_typed" @onkeydown="AddOnEnter" />
+        </div>
+        <button type="button" class="mud-button-root mud-button-outlined mud-button-primary mud-button-small" @onclick="AddTypedAsync">@L["Add"]</button>
+      </div>
+    }
   }
-  else if (_loading)
+
+  @if (_loading)
   {
-    <p class="mud-typography mud-typography-body2 og-muted">@L["Loading the categories…"]</p>
+    <p class="mud-typography mud-typography-body2 og-muted">@L["Loading the terms…"]</p>
   }
   else if (_error is not null)
   {
-    <p class="mud-input-helper-text mud-input-error" role="alert">@_error</p>
-    <div class="og-inline-add">
-      <div class="mud-input-wrapper mud-input-wrapper--dense">
-        <input class="mud-input-slot" aria-label="@L["Category id"]" placeholder="@L["Category id"]" @bind="_typed" @onkeydown="AddOnEnter" />
-      </div>
-      <button type="button" class="mud-button-root mud-button-outlined mud-button-primary mud-button-small" @onclick="AddTypedAsync">@L["Add"]</button>
+    <p class="mud-input-helper-text mud-input-error" role="alert">
+      @_error
       <button type="button" class="mud-button-root mud-button-text mud-button-primary mud-button-small" @onclick="LoadAsync">@L["Try again"]</button>
-    </div>
+    </p>
   }
-  else if (_all is { Count: 0 })
+  @if (_notice is not null)
   {
-    <p class="mud-input-helper-text">@L["Content has no categories in this tenant yet. Add a press and its categories in Content first."]</p>
-  }
-  else if (_all is not null)
-  {
-    @if (_truncated)
-    {
-      <p class="mud-input-helper-text">@L["Only the first {0} categories are listed.", ContentCategorySource.PageSize * ContentCategorySource.MaxPages]</p>
-    }
-    <div class="mud-input-wrapper mud-input-wrapper--dense">
-      <input class="mud-input-slot" type="search" aria-label="@L["Search categories"]" placeholder="@L["Search categories…"]" @bind="_q" @bind:event="oninput" />
-    </div>
-    <div class="og-categories__list" role="listbox" aria-multiselectable="true">
-      @foreach (var press in Filtered().GroupBy(c => c.PressId ?? ""))
-      {
-        @if (!string.IsNullOrEmpty(press.Key))
-        {
-          <div class="og-categories__press mud-typography-caption">@press.Key</div>
-        }
-        @foreach (var category in press)
-        {
-          var chosen = Selected.Contains(category.Id);
-          <label class="mud-lookup-picker__row @(chosen ? "selected" : "")" @key="category.Id">
-            <input type="checkbox" class="mud-checkbox" checked="@chosen" @onchange="() => ToggleAsync(category.Id)" />
-            <span class="mud-lookup-picker__text">@category.Name</span>
-            <span class="mud-lookup-picker__cell og-muted" dir="ltr">@category.Id</span>
-          </label>
-        }
-      }
-    </div>
+    <p class="mud-input-helper-text mud-input-error" role="alert">@_notice</p>
   }
   @if (Invalid)
   {
@@ -112,57 +106,94 @@
   /// <summary>Show the "at least one" message (after a save was tried).</summary>
   [Parameter] public bool ShowRequired { get; set; }
 
+  /// <summary>The dialog's answer: the terms picked, with their names.</summary>
+  private sealed record Picked(IReadOnlyList<string>? Ids, IReadOnlyList<PickedTerm>? Terms);
+  private sealed record PickedTerm(string? Id, string? Name, string? Path, string? Scheme);
+
   private readonly string _id = "og-cat-" + Guid.NewGuid().ToString("n");
-  private IReadOnlyList<ContentCategory>? _all;
-  private bool _truncated;
-  private bool _selectionChecked = true;
+  private readonly Dictionary<string, SectionTerm> _terms = new(StringComparer.Ordinal);
+  /// <summary>The ids Taxonomies was asked about (whether it knew them or not).</summary>
+  private readonly HashSet<string> _asked = new(StringComparer.Ordinal);
   private bool _loading;
   private string? _error;
-  private string _q = "";
+  private string? _notice;
   private string _typed = "";
   private IStringLocalizer? _l;
   private IStringLocalizer L => _l ??= Texts.Create(typeof(OrganizationPageBase));
 
   private bool Invalid => ShowRequired && Selected.Count == 0;
-  private bool AllChosen => ContentCategories.IsAll(Selected);
+  private bool AllChosen => SectionCategories.IsAll(Selected);
 
-  protected override Task OnInitializedAsync() => LoadAsync();
+  /// <summary>Not a term id, or a term id Taxonomies answered without (removed, or another tenant's).</summary>
+  private bool IsUnknown(string id) =>
+    id != SectionCategories.All && !_terms.ContainsKey(id) && (!SectionCategories.IsTermId(id) || _asked.Contains(id));
+
+  protected override Task OnParametersSetAsync() =>
+    !_loading && _error is null && Selected.Any(id => SectionCategories.IsTermId(id) && !_asked.Contains(id)) ? LoadAsync() : Task.CompletedTask;
 
   private async Task LoadAsync()
   {
+    var ids = Selected.Where(id => SectionCategories.IsTermId(id) && !_asked.Contains(id)).ToList();
+    if (ids.Count == 0) return;
     _loading = true;
     _error = null;
     try
     {
-      var list = await ContentCategorySource.LoadAsync(Services.GetService(typeof(ILookupService)) as ILookupService,
-        () => HttpClients.CreateClient(HttpClientNames.WebApi), [.. Selected]);
-      (_all, _truncated, _selectionChecked) = (list.Items, list.Truncated, list.SelectionChecked);
+      foreach (var (id, term) in await SectionCategories.LoadAsync(() => HttpClients.CreateClient(HttpClientNames.WebApi), ids))
+        _terms[id] = term;
+      _asked.UnionWith(ids);
     }
     catch (AccessTokenNotAvailableException ex) { ex.Redirect(); }
     // Anything else is shown here: an exception that leaves the component takes the whole app down.
     catch (Exception e)
     {
-      _all = null;
-      var error = ContentCategorySource.Describe(e);
+      var error = SectionCategories.Describe(e);
       _error = L[error.Text, error.Args];
     }
     finally { _loading = false; }
   }
 
-  private IEnumerable<ContentCategory> Filtered() =>
-    string.IsNullOrWhiteSpace(_q)
-      ? _all ?? []
-      : (_all ?? []).Where(c => c.Name.Contains(_q.Trim(), StringComparison.CurrentCultureIgnoreCase)
-                                 || c.Id.Contains(_q.Trim(), StringComparison.OrdinalIgnoreCase)
-                                 || (c.PressId ?? "").Contains(_q.Trim(), StringComparison.OrdinalIgnoreCase));
+  private async Task ChooseAsync()
+  {
+    _notice = null;
+    var known = Selected.Where(id => id != SectionCategories.All && !IsUnknown(id)).ToArray();
+    DialogResult result;
+    try
+    {
+      result = await Dialogs.ShowAsync(SectionCategories.PickTerms, new { multiple = true, selected = known },
+        new DialogOptions { Title = L["Choose the Section's terms"] });
+    }
+    catch (ModuleDialogException)
+    {
+      _notice = L["The Taxonomies term picker is not available."];
+      return;
+    }
+    if (result.Canceled || result.As<Picked>() is not { } picked) return;
 
-  private Task ToggleAsync(string id) => SelectedChanged.InvokeAsync(ContentCategories.Toggle(Selected, id));
+    foreach (var term in picked.Terms ?? [])
+      if (term.Id is { Length: > 0 } id)
+      {
+        _terms[id] = new SectionTerm(id, string.IsNullOrWhiteSpace(term.Name) ? id : term.Name, term.Path, term.Scheme);
+        _asked.Add(id);
+      }
+    var unknown = Selected.Where(IsUnknown).ToHashSet(StringComparer.Ordinal);
+    await SelectedChanged.InvokeAsync(SectionCategories.Picked(Selected, picked.Ids ?? [], unknown));
+  }
+
+  private Task ToggleAsync(string id) => SelectedChanged.InvokeAsync(SectionCategories.Toggle(Selected, id));
 
   private async Task AddTypedAsync()
   {
     var id = _typed.Trim();
     _typed = "";
-    if (id.Length > 0 && !Selected.Contains(id)) await SelectedChanged.InvokeAsync(ContentCategories.Toggle(Selected, id));
+    _notice = null;
+    if (id.Length == 0 || Selected.Contains(id)) return;
+    if (!SectionCategories.IsTermId(id))
+    {
+      _notice = L["A term id is a whole number, such as 42."];
+      return;
+    }
+    await SelectedChanged.InvokeAsync(SectionCategories.Toggle(Selected, id));
   }
 
   private Task AddOnEnter(KeyboardEventArgs e) => e.Key == "Enter" ? AddTypedAsync() : Task.CompletedTask;

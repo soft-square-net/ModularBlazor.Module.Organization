@@ -251,8 +251,8 @@ function Find-OrCreate-Unit($parentId, [string] $type, [string] $nameEn, [string
 
 $sector = Find-OrCreate-Unit $org.rootUnitId 'sector' 'News Sector' 'قطاع الأخبار'
 $department = Find-OrCreate-Unit $sector.id 'department' 'Newsdesk' 'غرفة الأخبار'
-# A Section must hold at least one Content post category; the playground has no Content module, so two fixed ids.
-$categories = @('7b0f3f6e-0c1a-4a52-9d8e-1f0000000001', '7b0f3f6e-0c1a-4a52-9d8e-1f0000000002')
+# A Section must hold at least one post category: a Taxonomies term id. The playground has no Taxonomies module, so two fixed ids.
+$categories = @('101', '102')
 $section = Find-OrCreate-Unit $department.id 'section' 'Local News' 'الأخبار المحلية' $categories
 Check ($section.categories.Count -ge 1) "the Section holds $($section.categories.Count) categories"
 

@@ -35,13 +35,11 @@
   "Yes, at least one": "نعم، واحدة على الأقل",
   "No": "لا",
   "Actions": "الإجراءات",
-
   "401: the central service did not accept the access token. Sign in again.": "401: لم تقبل الخدمة المركزية رمز الوصول. سجّل الدخول مرة أخرى.",
   "you may not do this in this organization.": "لا يحق لك فعل هذا في هذه المؤسسة.",
   "not found (is the central Organization service running here?).": "غير موجود (هل تعمل خدمة المؤسسة المركزية هنا؟).",
   "someone changed it meanwhile. Reload and try again.": "غيّره شخص آخر في الأثناء. أعد التحميل وحاول مرة أخرى.",
   "The central Organization service is not reachable ({0}).": "تعذّر الوصول إلى خدمة المؤسسة المركزية ({0}).",
-
   "The organizations you administer or belong to, from the central Organization service. Open one to work on its units, people, positions and tenants.": "المؤسسات التي تديرها أو تنتمي إليها، من خدمة المؤسسة المركزية. افتح إحداها للعمل على وحداتها وأشخاصها ومناصبها ومستأجريها.",
   "New organization": "مؤسسة جديدة",
   "No organizations yet.": "لا توجد مؤسسات بعد.",
@@ -62,7 +60,6 @@
   "Every admin needs an issuer.": "يحتاج كل مسؤول إلى مُصدر.",
   "Organization {0} created.": "أُنشئت المؤسسة {0}.",
   "Organization {0} saved.": "حُفظت المؤسسة {0}.",
-
   "Unit tree": "شجرة الوحدات",
   "Changes by other admins show here as they happen.": "تظهر هنا تغييرات المسؤولين الآخرين لحظة حدوثها.",
   "Live": "مباشر",
@@ -104,25 +101,10 @@
   "Enter the English name.": "أدخل الاسم بالإنجليزية.",
   "Enter the Arabic name.": "أدخل الاسم بالعربية.",
   "Only sections hold post categories.": "لا تحمل فئات المنشورات إلا الأقسام.",
-
   "Post categories": "فئات المنشورات",
   "{0} selected": "{0} مختارة",
   "Selected categories": "الفئات المختارة",
-  "Content does not list this category.": "لا يُدرج المحتوى هذه الفئة.",
-  "Loading the categories…": "جارٍ تحميل الفئات…",
-  "Category id": "معرّف الفئة",
-  "Content has no categories in this tenant yet. Add a press and its categories in Content first.": "لا توجد فئات في المحتوى لهذا المستأجر بعد. أضف مطبوعة وفئاتها في المحتوى أولًا.",
-  "Search categories": "البحث في الفئات",
-  "Search categories…": "ابحث في الفئات…",
   "A section needs at least one post category.": "يحتاج القسم إلى فئة منشورات واحدة على الأقل.",
-  "The Content categories could not be read ({0}). Type category ids instead, or try again.": "تعذّرت قراءة فئات المحتوى ({0}). اكتب معرّفات الفئات بدلًا من ذلك، أو أعد المحاولة.",
-  "The sign-in was not accepted when reading the Content categories (401). Sign in again, then try again.": "لم يُقبل تسجيل الدخول عند قراءة فئات المحتوى (401). سجّل الدخول من جديد ثم أعد المحاولة.",
-  "You can't read Content's categories here (403). They belong to a tenant: sign in to a tenant you have access to, or choose All categories, or type category ids.": "لا يمكنك قراءة فئات المحتوى هنا (403). فالفئات تخص مستأجرًا: سجّل الدخول إلى مستأجر لك صلاحية فيه، أو اختر كل الفئات، أو اكتب معرّفات الفئات.",
-  "The Content categories could not be read: the server answered {0}. Type category ids instead, or try again.": "تعذّرت قراءة فئات المحتوى: ردّ الخادم بالرمز {0}. اكتب معرّفات الفئات بدلًا من ذلك، أو أعد المحاولة.",
-  "The Content categories could not be read: the server can't be reached. Type category ids instead, or try again.": "تعذّرت قراءة فئات المحتوى: لا يمكن الوصول إلى الخادم. اكتب معرّفات الفئات بدلًا من ذلك، أو أعد المحاولة.",
-  "The Content categories could not be read: the server's answer was not understood. Type category ids instead, or try again.": "تعذّرت قراءة فئات المحتوى: لم يُفهم رد الخادم. اكتب معرّفات الفئات بدلًا من ذلك، أو أعد المحاولة.",
-  "Only the first {0} categories are listed.": "تُعرض أول {0} فئة فقط.",
-
   "Search people": "البحث في الأشخاص",
   "Search people…": "ابحث في الأشخاص…",
   "Add person": "إضافة شخص",
@@ -168,7 +150,6 @@
   "Membership saved.": "حُفظت العضوية.",
   "Membership ended.": "انتهت العضوية.",
   "Membership removed.": "أُزيلت العضوية.",
-
   "A position gives its permissions to every member who holds it, on the member's unit and everything below it.": "يمنح المنصب صلاحياته لكل عضو يشغله، على وحدة العضو وكل ما تحتها.",
   "New position": "منصب جديد",
   "No positions yet.": "لا توجد مناصب بعد.",
@@ -182,7 +163,6 @@
   "A permission name is lower case and dotted, like shifts.manage.": "اسم الصلاحية بأحرف لاتينية صغيرة ونقاط، مثل shifts.manage.",
   "The permission catalog needs access.grants.manage in your tenant. Type the permission names instead.": "يحتاج فهرس الصلاحيات إلى access.grants.manage في مستأجرك. اكتب أسماء الصلاحيات بدلًا من ذلك.",
   "The permission catalog could not be read ({0}). Type the permission names instead.": "تعذّرت قراءة فهرس الصلاحيات ({0}). اكتب أسماء الصلاحيات بدلًا من ذلك.",
-
   "Each seed asks a deployment for a tenant. The deployment's host reports what it did; the latest report and the history are shown here.": "تطلب كل بذرة مستأجرًا من نشرٍ ما. يبلّغ مضيف النشر بما فعله؛ ويظهر هنا آخر بلاغ والسجل.",
   "New seed": "بذرة جديدة",
   "No tenant seeds yet.": "لا توجد بذور مستأجرين بعد.",
@@ -218,7 +198,6 @@
   "Adjusted": "عُدّلت",
   "Rejected": "رُفضت",
   "Failed": "فشلت",
-
   "Links let one tenant of the organization work with another. For now they show their state only.": "تتيح الروابط لمستأجر من المؤسسة العمل مع مستأجر آخر. تعرض حاليًا حالتها فقط.",
   "States": "الحالات",
   "{0} links": "{0} روابط",
@@ -227,7 +206,6 @@
   "Decided": "تقرّرت",
   "Declined": "رُفضت",
   "Revoked": "أُلغيت",
-
   "Central service": "الخدمة المركزية",
   "Setting": "الإعداد",
   "In use": "المستخدم",
@@ -246,7 +224,6 @@
   "All categories": "كل الفئات",
   "Serves every category (for example Multimedia or SEO)": "يخدم كل الفئات (مثل الوسائط المتعددة أو تحسين محركات البحث)",
   "All categories can't be combined with other categories.": "لا يمكن الجمع بين كل الفئات وفئات أخرى.",
-
   "A member of this tenant. Their user id is saved; it cannot change.": "عضو في هذا المستأجر. يُحفظ معرّف المستخدم الخاص به، ولا يمكن تغييره.",
   "All members": "كل الأعضاء",
   "All units": "كل الوحدات",
@@ -278,5 +255,22 @@
   "Unknown user": "مستخدم غير معروف",
   "User": "المستخدم",
   "Where to look": "أين تبحث",
-  "You may not read the members of this unit.": "لا يحق لك قراءة أعضاء هذه الوحدة."
+  "You may not read the members of this unit.": "لا يحق لك قراءة أعضاء هذه الوحدة.",
+  "Taxonomies has no term with this id: remove it and choose a term.": "لا يوجد في التصنيفات مصطلح بهذا المعرّف: احذفه واختر مصطلحًا.",
+  "Unknown": "غير معروف",
+  "Choose terms…": "اختيار المصطلحات…",
+  "Post categories are Taxonomies terms.": "فئات المنشورات هي مصطلحات من التصنيفات.",
+  "The Taxonomies term picker is not available to you. Type term ids instead.": "منتقي مصطلحات التصنيفات غير متاح لك. اكتب معرّفات المصطلحات بدلًا من ذلك.",
+  "Term id": "معرّف المصطلح",
+  "Loading the terms…": "جارٍ تحميل المصطلحات…",
+  "Choose the Section's terms": "اختيار مصطلحات القسم",
+  "The Taxonomies term picker is not available.": "منتقي مصطلحات التصنيفات غير متاح.",
+  "A term id is a whole number, such as 42.": "معرّف المصطلح عدد صحيح، مثل 42.",
+  "The sign-in was not accepted when reading the Taxonomies terms (401). Sign in again, then try again.": "لم يُقبل تسجيل الدخول عند قراءة مصطلحات التصنيفات (401). سجّل الدخول مجددًا ثم أعد المحاولة.",
+  "You can't read the Taxonomies terms here (403): it needs taxonomies.read in this tenant. The ids are shown instead.": "لا يمكنك قراءة مصطلحات التصنيفات هنا (403): يلزم الإذن taxonomies.read في هذا المستأجر. تظهر المعرّفات بدلًا منها.",
+  "The Taxonomies module is not installed in this tenant, so the terms' names can't be shown (404).": "وحدة التصنيفات غير مثبتة في هذا المستأجر، فلا يمكن عرض أسماء المصطلحات (404).",
+  "The Taxonomies terms could not be read: the server answered {0}. Try again.": "تعذّرت قراءة مصطلحات التصنيفات: أجاب الخادم بالرمز {0}. أعد المحاولة.",
+  "The Taxonomies terms could not be read: the server can't be reached. Try again.": "تعذّرت قراءة مصطلحات التصنيفات: لا يمكن الوصول إلى الخادم. أعد المحاولة.",
+  "The Taxonomies terms could not be read: the server's answer was not understood. Try again.": "تعذّرت قراءة مصطلحات التصنيفات: لم يُفهم رد الخادم. أعد المحاولة.",
+  "The Taxonomies terms could not be read ({0}). Try again.": "تعذّرت قراءة مصطلحات التصنيفات ({0}). أعد المحاولة."
 }
