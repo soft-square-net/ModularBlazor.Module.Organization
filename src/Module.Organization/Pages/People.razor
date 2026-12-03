@@ -227,7 +227,7 @@
   <ChildContent>
     @if (_newUser is { Created: null } u)
     {
-      <p class="mud-typography mud-typography-body2 og-muted">@L["Creates the account in this tenant ({0}) on the identity service and adds the person to this organization. An address that has an account already is invited instead.", _tenant ?? ""]</p>
+      <p class="mud-typography mud-typography-body2 og-muted og-intro">@L["Creates the account in this tenant ({0}) on the identity service and adds the person to this organization. An address that has an account already is invited instead.", _tenant ?? ""]</p>
       <div class="og-grid">
         <div class="mud-input-control">
           <label class="mud-input-label" for="og-u-mail">@L["Email"]<span class="mud-required"> *</span></label>
