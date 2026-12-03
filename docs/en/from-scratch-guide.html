@@ -73,12 +73,12 @@ steps instead. Button and menu names are written <span class="ui">like this</spa
 </table>
 <div class="flow">1 Sign in (Platform)  ─►  2 New organization  ─►  3 Units  ─►  4 Tenant seed (creates the tenant on B)
    ─►  5 Invite yourself to the tenant  ─►  6 Invite users who have an account (optional)  ─►  7 Sign in to the tenant
-   ─►  8 New user… or Add person  ─►  9 Add membership / tenant admins</div>
+   ─►  8 New user… or Add person  ─►  9 Add membership / tenant admins  ─►  10 Section terms (Taxonomies)</div>
 
 <div class="callout warn"><b>Create the tenant from a tenant seed, not on the Tenants page</b>
 A tenant made by hand on <span class="ui">Administration → Tenants → New tenant</span> isn't tied to any organization.
 Users signed in to it can't see the org, and a seed with the same tenant id is <b>Rejected</b> (“the tenant exists but was
-created by hand”). This is the case for the tenant <code>akhbar</code> already in your demo. Use a new tenant id for the
+created by hand”). In the seeded demo, the tenant <code>akhbar</code> is one of these; a demo started without seed data has no such tenant. Use a new tenant id for the
 seed (step 4). The Tenants page is for tenants that don't use Organization.
 </div>
 
@@ -93,7 +93,7 @@ seed (step 4). The Tenants page is for tenants that don't use Organization.
   <li>If you're already a member of a tenant (from step 5 of an earlier run, for example), the <span class="ui">Choose a tenant</span>
       page opens. Click <span class="ui">Platform</span> (<i>no tenant</i>), above the tenants.</li>
 </ol>
-<p class="result">✔ The sign-in page says “You are signed in as … (platform)”.</p>
+<p class="result">✔ The app opens on <span class="ui">Client modules</span>, which says “Signed in as Platform Admin”, with no tenant in brackets.</p>
 <div class="callout note"><b>Why without a tenant?</b>
 The Organization service treats a platform admin as one only when the sign-in has no tenant, or has one of the central deployment's own tenants.
 Signed in to one of B's tenants, the platform-admin role doesn't count there, and <span class="ui">New organization</span> is refused.
@@ -121,10 +121,12 @@ the positions <code>unit-admin</code> and <code>manager</code>, and the org's ro
 <div class="step">
 <h3><span class="num">3</span>Build the unit tree</h3>
 <ol class="steps">
-  <li>Open <span class="path">Organization → Units</span>. Pick the organization in the selector at the top (<span class="ui">Choose an organization…</span>).</li>
+  <li>Open <span class="path">Organization → Units</span>. The selector at the top already shows your organization (with an <span class="ui">All organizations</span> link above it). With several orgs, pick the one you want there.</li>
   <li>In the <span class="ui">Unit tree</span>, select the root unit. Then click <span class="ui">Add Sector</span> (there's one button per unit type that can go under the selected unit).</li>
   <li>Fill in <span class="ui">English name</span>, <span class="ui">Arabic name</span>, and optionally <span class="ui">Tags</span> and <span class="ui">Time zone</span> (empty means the org's time zone). Click <span class="ui">Add unit</span>.</li>
-  <li>Repeat to add a Department under the Sector, and Sections under the Department. A <b>Section</b> needs <span class="ui">Post categories</span>: either <span class="ui">All</span>, or at least one category.</li>
+  <li>Repeat to add a Department under the Sector, and Sections under the Department. A <b>Section</b> needs <span class="ui">Post categories</span>: either <span class="ui">All categories</span>, or at least one Taxonomies term.
+      Tick <span class="ui">All categories</span> for now. The terms live in the tenant's Taxonomies module, and there is no tenant yet, so
+      <span class="ui">Choose terms…</span> has nothing to show (the dialog says “No terms yet” under an error). You pick the terms in step 10.</li>
 </ol>
 <p>The unit you'll give its own tenant is usually a Department. Everything below it lives in that tenant.
 You can move a unit later by dragging it in the tree, or with <span class="ui">Move to…</span>.</p>
@@ -194,7 +196,8 @@ They set a password with it (see step 8a, “What the new user does”) and then
 <ol class="steps">
   <li>Sign out, then choose <span class="ui">Sign in</span> again. This time, enter the tenant id (e.g. <code>akhbar-news</code>) in <span class="ui">Organisation (tenant)</span>.</li>
 </ol>
-<p class="result">✔ The sign-in page says “You are signed in as … for tenant akhbar-news”. Under <span class="path">Organization → Organizations</span> you see
+<p>Or leave <span class="ui">Organisation (tenant)</span> empty: a platform admin who is a member of a tenant gets the <span class="ui">Choose a tenant</span> page and can click the tenant there.</p>
+<p class="result">✔ The sign-in page says “You are signed in as … for tenant akhbar-news”, and <span class="ui">Client modules</span> says “Signed in as … (akhbar-news)”. Under <span class="path">Organization → Organizations</span> you see
 the org: it has a seed for this tenant, and you're one of its customer admins.</p>
 </div>
 
@@ -234,7 +237,7 @@ the org: it has a seed for this tenant, and you're one of its customer admins.</
 <ol class="steps">
   <li>On <span class="path">Organization → People</span>, click <span class="ui">Add person</span>.</li>
   <li>In <span class="ui">User</span>, type a name, or click <span class="ui">Browse…</span>. The list comes from the tenant's <b>active</b> members (step 6).
-      <span class="ui">Display name</span> and <span class="ui">Email</span> fill in automatically.</li>
+      <span class="ui">Display name</span> fills in automatically. <span class="ui">Email</span> fills in only if you hold <code>users.email.read</code>; otherwise the list shows the user id, and you can type the address yourself.</li>
   <li>Optionally, fill in <span class="ui">Employee (HR profile)</span>: <span class="ui">Employee number</span>, <span class="ui">Job title</span> and <span class="ui">Hired on</span>. Click <span class="ui">Save</span>.</li>
 </ol>
 <p><span class="ui">Other identity…</span> is for users of <b>another deployment</b>: you type their token issuer and user id (subject) yourself.</p>
@@ -246,7 +249,7 @@ the org: it has a seed for this tenant, and you're one of its customer admins.</
   <li>On <span class="path">Organization → People</span>, click <span class="ui">Add membership</span>.</li>
   <li><span class="ui">Person</span>: type a name and pick the person from the list. Only people added in step 8 are listed
       (“Not listed? Add them on this page first (Add person).”).</li>
-  <li>Choose the <span class="ui">Unit</span>. Choose a <span class="ui">Position</span>: <span class="ui">None (member only)</span>, <code>unit-admin</code> or <code>manager</code>.
+  <li>Choose the <span class="ui">Unit</span>. Choose a <span class="ui">Position</span>: <span class="ui">None (member only)</span>, <span class="ui">Unit admin</span> (<code>unit-admin</code>) or <span class="ui">Manager</span> (<code>manager</code>).
       The position's permissions apply on that unit and every unit below it.</li>
   <li>Optionally, set <span class="ui">From</span> and <span class="ui">Until</span> (empty means open-ended). Tick <span class="ui">Primary membership</span> for the person's home unit
       (one per person). Click <span class="ui">Save</span>.</li>
@@ -259,12 +262,29 @@ writes the grants for the position. After that, the person shows up in the tenan
 <span class="ui">Organization</span> tab.</p>
 </div>
 
+<div class="step">
+<h3><span class="num">10</span>Section categories from Taxonomies terms</h3>
+<p>A Section's <span class="ui">Post categories</span> are terms of the tenant's Taxonomies module (see <code>docs/en/categories.md</code>).
+This needs the Taxonomies module installed on B, and two grants that no page gives out yet.</p>
+<ol class="steps">
+  <li><b>Grant yourself Taxonomies.</b> Being a tenant admin gives you <code>access.grants.manage</code>, not the Taxonomies permissions. There is no grants page,
+      so call the API once per permission, signed in to the tenant: <code>POST /api/identity/grants</code> with
+      <code>{"userId": "&lt;your user id&gt;", "permission": "taxonomies.read", "scope": "tenant"}</code>, then the same with <code>taxonomies.manage</code>.
+      Your user id is the <code>sub</code> in <code>GET /api/identity/me</code>. Use the names exactly: <code>taxonomies.*</code> grants nothing.</li>
+  <li>Open <span class="path">Taxonomies</span> in the side menu. Create a scheme (for example <i>Categories</i>; the key fills in from the name) and add terms to it, such as <i>Football</i> and <i>Basketball</i>.</li>
+  <li>Open <span class="path">Organization → Units</span>, select the Section, and click <span class="ui">Edit</span>. Untick <span class="ui">All categories</span>,
+      click <span class="ui">Choose terms…</span>, tick the terms and click <span class="ui">Choose (n)</span>. Click <span class="ui">Save</span>.</li>
+</ol>
+<p class="result">✔ The Section shows the terms under <span class="ui">Post categories</span>, as chips with their names.</p>
+</div>
+
 <h2>What doesn't exist (yet)</h2>
 <ul>
   <li><b>An invitation to an organization.</b> “Inviting to the organization” really means two steps: the tenant invitation
       (steps 5–6, accepted by the user) and then adding the person and a membership (steps 8–9, done by an admin, with no acceptance).</li>
   <li><b>Emails.</b> Nothing is sent: not the invitation, not the set-password link. You pass the link on yourself, and users open the identity service's <span class="ui">Invitations</span> page themselves.</li>
   <li><b>Self-registration.</b> Nobody can create their own account. An admin creates it (<span class="ui">New user…</span> or <span class="ui">Invite</span>).</li>
+  <li><b>A grants page.</b> Module permissions such as <code>taxonomies.read</code> are granted with <code>POST /api/identity/grants</code> (step 10), unless a position or seed grants them.</li>
   <li><b>Linking a hand-made tenant to an org.</b> Create the tenant from a seed instead (step 4).</li>
 </ul>
 
@@ -298,6 +318,9 @@ writes the grants for the position. After that, the person shows up in the tenan
   <tr><td>The set-password page says the link has expired, isn't complete, or the account has a password already</td>
       <td>A link works once, until its expiry. A new link replaces earlier ones.</td>
       <td>Copy the whole link. Ask for a <span class="ui">New set-password link</span> (step 6). If the account has a password, just sign in.</td></tr>
+  <tr><td><span class="ui">Choose terms…</span> shows an error and “No terms yet”, or Taxonomies answers 403</td>
+      <td>You're signed in without a tenant, or you don't hold <code>taxonomies.read</code> (and <code>taxonomies.manage</code> to add terms) in this tenant.</td>
+      <td>Sign in to the tenant (step 7) and grant both by name (step 10).</td></tr>
   <tr><td><span class="ui">Add membership</span>: the person isn't in the list</td>
       <td>The list only has the org's people.</td>
       <td>Add them with <span class="ui">Add person</span> first.</td></tr>
