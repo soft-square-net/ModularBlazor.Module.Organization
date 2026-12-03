@@ -1,0 +1,65 @@
+@using soft.square.net.ModularBlazor.Abstractions.Lookups
+
+@*
+  One or several people of the org, picked by typing (the platform's autocomplete, MudTail): name, email address or
+  user id. The org's people are already on the page, so the search runs here; a person not in the list is added on
+  the People tab first ("Add person", which finds the tenant's members). Holds person ids.
+    <PersonAutocomplete People="_persons" @bind-Value="m.PersonId" />                single
+    <PersonAutocomplete People="_persons" Multiple @bind-Values="f.Admins" />          several (chips)
+*@
+
+<LookupAutocomplete Source="SearchAsync" Placeholder="@(Placeholder ?? L["Type a name…"])" MinChars="0" Disabled="Disabled"
+                    Multiple="Multiple" Value="Item(Value)" ValueChanged="PickedAsync"
+                    Values="Items(Values)" ValuesChanged="PickedManyAsync" />
+
+@code {
+  [Inject] private IStringLocalizerFactory Texts { get; set; } = default!;
+
+  /// <summary>The org's people to choose from.</summary>
+  [Parameter, EditorRequired] public IReadOnlyList<PersonDto> People { get; set; } = [];
+
+  [Parameter] public string? Placeholder { get; set; }
+  [Parameter] public bool Disabled { get; set; }
+  [Parameter] public bool Multiple { get; set; }
+
+  [Parameter] public Guid? Value { get; set; }
+  [Parameter] public EventCallback<Guid?> ValueChanged { get; set; }
+
+  [Parameter] public IReadOnlyCollection<Guid> Values { get; set; } = [];
+  [Parameter] public EventCallback<IReadOnlyCollection<Guid>> ValuesChanged { get; set; }
+
+  private IStringLocalizer? _l;
+  private IStringLocalizer L => _l ??= Texts.Create(typeof(OrganizationPageBase));
+
+  /// <summary>People whose name, email address or user id holds every word typed, by name; a page of them.</summary>
+  public static LookupPage Search(IReadOnlyList<PersonDto> people, string? q, int skip, int take)
+  {
+    var words = (q ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    var found = people
+      .Where(p => words.All(w => p.DisplayName.Contains(w, StringComparison.CurrentCultureIgnoreCase)
+        || (p.Email?.Contains(w, StringComparison.OrdinalIgnoreCase) ?? false)
+        || p.Subject.Contains(w, StringComparison.OrdinalIgnoreCase)))
+      .OrderBy(p => p.DisplayName, StringComparer.CurrentCultureIgnoreCase)
+      .ToList();
+    return new LookupPage([.. found.Skip(skip).Take(take).Select(ToItem)], skip + take < found.Count, found.Count);
+  }
+
+  private static LookupItem ToItem(PersonDto p) => new(p.Id.ToString(), p.DisplayName)
+  {
+    Extra = new Dictionary<string, string?> { ["detail"] = p.Email ?? p.Subject }
+  };
+
+  private Task<LookupPage> SearchAsync(LookupQuery query, CancellationToken ct) =>
+    Task.FromResult(Search(People, query.Q, query.Skip, query.Take));
+
+  private LookupItem? Item(Guid? id) =>
+    id is { } v ? People.FirstOrDefault(p => p.Id == v) is { } p ? ToItem(p) : new LookupItem(v.ToString(), v.ToString("N")[..8]) : null;
+
+  private IReadOnlyList<LookupItem> Items(IReadOnlyCollection<Guid> ids) => [.. ids.Select(id => Item(id)!)];
+
+  private Task PickedAsync(LookupItem? item) =>
+    ValueChanged.InvokeAsync(Guid.TryParse(item?.Key, out var id) ? id : null);
+
+  private Task PickedManyAsync(IReadOnlyList<LookupItem> items) =>
+    ValuesChanged.InvokeAsync([.. items.Select(i => Guid.TryParse(i.Key, out var id) ? id : Guid.Empty).Where(id => id != Guid.Empty).Distinct()]);
+}

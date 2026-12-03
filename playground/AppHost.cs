@@ -28,6 +28,7 @@
 // "organization-playground-branch" and in playground/.data (the module catalogs).
 
 using System.Reflection;
+using Microsoft.Extensions.Configuration;
 using Aspire.Hosting.Yarp;
 using Aspire.Hosting.Yarp.Transforms;
 
@@ -103,6 +104,23 @@ var identity = builder.AddProject<Projects.WebApi_Identity_Server>("identity", l
     .WithEnvironment("Identity__Seed__Users__4__DisplayName", "Wafa Writer")
     .WithEnvironment("Identity__Seed__Users__4__Memberships__0__Tenant", "newsdesk")
     .WithEnvironment("Identity__Seed__Users__4__Memberships__0__Role", "member")
+    // More members of newsdesk, for the pickers (demo.ps1 adds them to the org as people without a unit): one Arabic
+    // name to try right-to-left text. DEVELOPMENT ONLY: playground passwords, never reuse them.
+    .WithEnvironment("Identity__Seed__Users__5__Email", "karim@modular.local")
+    .WithEnvironment("Identity__Seed__Users__5__Password", "Dev-Karim-2026!")
+    .WithEnvironment("Identity__Seed__Users__5__DisplayName", "Karim Adel")
+    .WithEnvironment("Identity__Seed__Users__5__Memberships__0__Tenant", "newsdesk")
+    .WithEnvironment("Identity__Seed__Users__5__Memberships__0__Role", "member")
+    .WithEnvironment("Identity__Seed__Users__6__Email", "laila@modular.local")
+    .WithEnvironment("Identity__Seed__Users__6__Password", "Dev-Laila-2026!")
+    .WithEnvironment("Identity__Seed__Users__6__DisplayName", "Laila Nabil")
+    .WithEnvironment("Identity__Seed__Users__6__Memberships__0__Tenant", "newsdesk")
+    .WithEnvironment("Identity__Seed__Users__6__Memberships__0__Role", "member")
+    .WithEnvironment("Identity__Seed__Users__7__Email", "hoda@modular.local")
+    .WithEnvironment("Identity__Seed__Users__7__Password", "Dev-Hoda-2026!")
+    .WithEnvironment("Identity__Seed__Users__7__DisplayName", "هدى سالم")
+    .WithEnvironment("Identity__Seed__Users__7__Memberships__0__Tenant", "newsdesk")
+    .WithEnvironment("Identity__Seed__Users__7__Memberships__0__Role", "member")
     .WithEnvironment("Identity__MembersClient__ClientSecret", membersSecret)
     .WithReference(identityDb, connectionName: "identity").WaitFor(identityDb)
     .WithHttpHealthCheck("/health");
@@ -123,6 +141,31 @@ var central = AddDeployment("central", "central", CentralPort, centralData, cent
 
 var branchCore = AddDeployment("branch-core", "branch", port: null, branchData, branchStore)
     .WaitFor(central);
+
+// Optional: Impersonation ("Act as") on B, from a Module.Impersonation checkout next to this repo (dev loop only; see
+// Organization.Playground.csproj). Mona may act as the other members of newsdesk to try the pickers as them; they hold
+// fewer rights than she does, as the module's "never higher" rule requires. Development only (Access:DevGrants): written
+// as ordinary grants the first time she calls the API in newsdesk.
+if (mode == "dev" && MetadataOrNull("ImpersonationOutput") is { } impersonation)
+{
+    const string ClientLocal = "Modules__Settings__client-modules__ClientModules__Local__";
+    branchCore
+        .WithEnvironment("Modules__Local__impersonation", impersonation)
+        .WithEnvironment(ClientLocal + "WebApi.Modules.Impersonation.Client", Metadata("ImpersonationApiClientOutput"))
+        .WithEnvironment(ClientLocal + "Module.Impersonation", Metadata("ImpersonationUiOutput"))
+        // The module's identity client secret, read from the identity service's own Development settings, so no secret
+        // is written in this repo.
+        .WithEnvironment("Modules__Settings__impersonation__Impersonation__Identity__ClientSecret", IdentityDevSetting("Identity:ImpersonationClient:ClientSecret"))
+        .WithEnvironment("Access__DevGrants__0__Tenant", "newsdesk")
+        .WithEnvironment("Access__DevGrants__0__Email", "manager@modular.local")
+        .WithEnvironment("Access__DevGrants__0__Permissions__0", "impersonation.*")
+        // The pickers show email addresses to holders of users.email.read (blocked while acting).
+        .WithEnvironment("Access__DevGrants__0__Permissions__1", "users.email.read");
+}
+else
+{
+    Console.WriteLine("Impersonation is not in this playground (no Module.Impersonation checkout next to this repo, or the install loop): sign in as each user instead of acting as them.");
+}
 
 // B's edge: the management API goes to the central service, the module's local routes (and everything else) to B.
 var gateway = builder.AddYarp("gateway")
@@ -206,5 +249,16 @@ IResourceBuilder<ProjectResource> AddDeployment(string name, string deploymentId
 }
 
 // Paths the project file computes (AssemblyMetadata in Organization.Playground.csproj).
-static string Metadata(string key) =>
-    Assembly.GetEntryAssembly()!.GetCustomAttributes<AssemblyMetadataAttribute>().First(a => a.Key == key).Value!;
+static string Metadata(string key) => MetadataOrNull(key)
+    ?? throw new InvalidOperationException($"No AssemblyMetadata '{key}' (Organization.Playground.csproj).");
+
+static string? MetadataOrNull(string key) =>
+    Assembly.GetEntryAssembly()!.GetCustomAttributes<AssemblyMetadataAttribute>().FirstOrDefault(a => a.Key == key)?.Value;
+
+// A setting of the identity service's own appsettings.Development.json (in the platform checkout); empty when missing.
+static string IdentityDevSetting(string key)
+{
+    var file = Path.Combine(Path.GetDirectoryName(new Projects.WebApi_Identity_Server().ProjectPath)!, "appsettings.Development.json");
+    if (!File.Exists(file)) return "";
+    return new ConfigurationBuilder().AddJsonFile(file).Build()[key] ?? "";
+}

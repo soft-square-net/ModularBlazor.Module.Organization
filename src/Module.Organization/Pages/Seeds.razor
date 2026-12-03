@@ -159,15 +159,8 @@
       <fieldset class="og-fieldset">
         <legend class="mud-input-label">@L["Tenant admins"]</legend>
         <p class="mud-input-helper-text">@L["They become unit admins of the seed's unit, and the host grants them access.grants.manage in the tenant."]</p>
-        <div class="og-check-list">
-          @foreach (var person in _persons.OrderBy(p => p.DisplayName))
-          {
-            <label class="og-check" @key="person.Id">
-              <input type="checkbox" class="mud-checkbox" checked="@f.Admins.Contains(person.Id)" @onchange="() => ToggleAdmin(f, person.Id)" />
-              <span>@person.DisplayName</span>
-            </label>
-          }
-        </div>
+        <PersonAutocomplete People="_persons" Multiple Values="f.Admins" ValuesChanged="ids => f.Admins = [.. ids]"
+                            Placeholder="@L["Type a name to add an admin…"]" />
       </fieldset>
       @if (_formError is not null)
       {
@@ -223,11 +216,6 @@
   }
 
   private string PersonName(Guid id) => _persons.FirstOrDefault(p => p.Id == id)?.DisplayName ?? id.ToString("N")[..8];
-
-  private static void ToggleAdmin(SeedForm f, Guid id)
-  {
-    if (!f.Admins.Remove(id)) f.Admins.Add(id);
-  }
 
   private void Open(TenantSeedDto? seed)
   {

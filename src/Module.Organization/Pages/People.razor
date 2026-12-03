@@ -218,13 +218,12 @@
     {
       <div class="og-grid">
         <div class="mud-input-control">
-          <label class="mud-input-label" for="og-m-person">@L["Person"]<span class="mud-required"> *</span></label>
-          <div class="mud-input-wrapper mud-input-wrapper--select">
-            <select id="og-m-person" class="mud-input-slot" @bind="m.PersonId" disabled="@(m.Id is not null)">
-              <option value="">@L["Choose…"]</option>
-              @foreach (var person in _persons.OrderBy(x => x.DisplayName)) { <option value="@person.Id">@person.DisplayName</option> }
-            </select>
-          </div>
+          <label class="mud-input-label">@L["Person"]<span class="mud-required"> *</span></label>
+          <PersonAutocomplete People="_persons" @bind-Value="m.PersonId" Disabled="@(m.Id is not null)" />
+          @if (m.Id is null)
+          {
+            <span class="mud-input-helper-text">@L["Not listed? Add them on this page first (Add person)."]</span>
+          }
         </div>
         <div class="mud-input-control">
           <label class="mud-input-label" for="og-m-unit">@L["Unit"]<span class="mud-required"> *</span></label>

@@ -278,5 +278,7 @@
   "Unknown user": "مستخدم غير معروف",
   "User": "المستخدم",
   "Where to look": "أين تبحث",
-  "You may not read the members of this unit.": "لا يحق لك قراءة أعضاء هذه الوحدة."
+  "You may not read the members of this unit.": "لا يحق لك قراءة أعضاء هذه الوحدة.",
+  "Not listed? Add them on this page first (Add person).": "غير موجود في القائمة؟ أضفه أولًا من هذه الصفحة (إضافة شخص).",
+  "Type a name to add an admin…": "اكتب اسمًا لإضافة مسؤول…"
 }
