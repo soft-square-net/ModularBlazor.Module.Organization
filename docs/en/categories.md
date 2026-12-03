@@ -7,15 +7,16 @@ hold none. A unit above Sections serves the union of the categories of the Secti
 
 ## Categories are Taxonomies terms
 
-A Section's categories are **Taxonomies term ids** (`"42"`). Content's categories are terms too: a Content category's
-id is its term's id, and one term can be a category of several presses. So a post's categories are term ids, and they
-compare with a Section's as they are, with no translation.
+A Section's categories are **Taxonomies term ids** (`"42"`). A Content category points to a term (its `termId`) and keeps
+its own id, and one term can be a category of several presses. A Section serves a post when it lists the id **or the
+term** of one of the post's categories: Content and NewsRoom compare both, and Content's post events carry `termIds`
+for other checks (Elsa's check of a post's Section still compares ids).
 
 | | |
 | --- | --- |
 | Picking | On the Units page, **Choose terms…** opens the Taxonomies dialog `Module.Taxonomies/pick-terms` (by id: Organization has no reference to Taxonomies). Several terms can be chosen. |
 | Names | The chips show the terms' names, read from `GET api/taxonomies/terms/lookup?ids=…` through the gateway in the current tenant (it needs `taxonomies.read`). |
-| Unknown ids | A saved id that Taxonomies does not know (a removed term, or a Content category id from before categories were terms, such as `sports`) stays as a chip marked **Unknown**: nothing is dropped silently. Remove it with ✕ and choose a term. |
+| Unknown ids | A saved id that Taxonomies does not know (a removed term, or a Content category id, such as `sports`) stays as a chip marked **Unknown**: nothing is dropped silently. Remove it with ✕ and choose a term. |
 | Without the dialog | When the user's catalog has no Taxonomies dialog, term ids (whole numbers) can be typed. |
 
 ### Sections saved before terms
