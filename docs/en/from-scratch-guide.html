@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Organization from scratch: tenant, organization, users</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #1d2330; margin: 0; }
+  h1 { font-size: 21pt; margin: 0 0 4pt; color: #17324d; }
+  h2 { font-size: 14pt; margin: 20pt 0 6pt; color: #17324d; border-bottom: 1.5pt solid #d5dde8; padding-bottom: 3pt; page-break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 12pt 0 4pt; color: #17324d; page-break-after: avoid; }
+  p { margin: 4pt 0 6pt; }
+  .sub { color: #56627a; font-size: 10pt; margin-bottom: 10pt; }
+  code, .k { font-family: Consolas, "Cascadia Mono", monospace; font-size: 9.3pt; background: #eef2f7; padding: 0 3pt; border-radius: 3pt; }
+  .ui { font-weight: 600; color: #0b4f8a; }
+  .path { font-weight: 600; }
+  ol.steps { padding-left: 18pt; margin: 4pt 0 8pt; }
+  ol.steps > li { margin: 3pt 0; }
+  ul { padding-left: 16pt; margin: 4pt 0 8pt; }
+  table { border-collapse: collapse; width: 100%; margin: 6pt 0 10pt; font-size: 9.6pt; page-break-inside: avoid; }
+  th, td { border: 0.75pt solid #cfd7e3; padding: 4pt 6pt; vertical-align: top; text-align: left; }
+  th { background: #eef2f7; }
+  .step { page-break-inside: avoid; }
+  .num { display: inline-block; width: 20pt; height: 20pt; line-height: 20pt; text-align: center; border-radius: 50%; background: #17324d; color: #fff; font-weight: 700; margin-right: 6pt; font-size: 10pt; }
+  .callout { border-left: 4pt solid; border-radius: 3pt; padding: 6pt 9pt; margin: 8pt 0; page-break-inside: avoid; }
+  .callout b:first-child { display: block; margin-bottom: 2pt; }
+  .note { border-color: #2d7ff9; background: #eef5ff; }
+  .warn { border-color: #e0a100; background: #fff8e3; }
+  .gap  { border-color: #d64545; background: #fdeeee; }
+  .ok   { border-color: #2f9e5b; background: #ecf8f0; }
+  .result { color: #2f6b45; }
+  .flow { font-family: Consolas, monospace; font-size: 9pt; background: #f6f8fb; border: 0.75pt solid #d5dde8; padding: 8pt; border-radius: 4pt; white-space: pre; page-break-inside: avoid; }
+  .toc { columns: 2; font-size: 10pt; }
+  .toc li { margin: 1pt 0; }
+  .footer { margin-top: 18pt; font-size: 8.5pt; color: #7a8599; border-top: 0.75pt solid #d5dde8; padding-top: 4pt; }
+</style>
+</head>
+<body>
+
+<h1>A new tenant and organization from scratch</h1>
+<p class="sub">Step by step: create a tenant, set up an Organization, add users and give them a place in it.
+Written against the code on 3 December 2026: Platform main (with PRs #119, #120 and #121) and Organization main (with PRs #12 and #13).</p>
+
+<div class="callout warn"><b>Not yet tried in a browser</b>
+Three things in this guide are merged but nobody has tried them in a browser yet: <span class="ui">New user…</span> on the People page
+(Organization PR #13), the set-password link and page (Platform PR #120), and the <span class="ui">Platform</span> choice when signing in
+(Platform PR #121). If one doesn't behave as described, the older way is given next to it: invite on
+<span class="path">Administration → Members</span> (step 6) and <span class="ui">Add person</span> (step 8b).
+</div>
+
+<div class="callout note"><b>Starting point</b>
+A fresh install where the only account is the bootstrap admin (<code>admin@modular.local</code>, a platform admin) and nothing
+is seeded. That's the Organization demo: client <code>http://localhost:6070</code>, identity service
+<code>http://localhost:6090</code>. Deployment A (<code>central</code>) runs the Organization service, and deployment B (<code>branch</code>) is
+the one your browser talks to. On another installation, the URLs, the deployment id and the database server name are different.
+</div>
+
+<div class="callout warn"><b>No screenshots</b>
+Taking screenshots would mean signing in with your password and creating data in your demo, so this guide uses numbered
+steps instead. Button and menu names are written <span class="ui">like this</span>, as they appear in the English UI.
+</div>
+
+<h2>The idea in one picture</h2>
+<p>Two separate systems are involved. Each has its own idea of “inviting” someone:</p>
+<table>
+  <tr><th style="width:24%">Layer</th><th>What it holds</th><th style="width:30%">How a user gets in</th></tr>
+  <tr><td><b>Identity service</b><br>(accounts, tenants)</td><td>Accounts and their <b>tenant memberships</b>. A user can only sign in to a tenant where their membership is <b>Active</b>.</td>
+      <td><span class="ui">Administration → Members → Invite</span> (or <span class="ui">New user…</span> on the Organization's People page), then the user accepts on the identity service's <span class="ui">Invitations</span> page. A new account first sets its password with a <b>set-password link</b>.</td></tr>
+  <tr><td><b>Organization</b><br>(the central service)</td><td>The org, its unit tree, <b>people</b> (an identity: issuer + user id) and <b>memberships</b> (a person in a unit, with an optional position).</td>
+      <td>An org admin adds the person and a membership. There's <b>no invitation or acceptance</b> here, and no email.
+      <span class="ui">New user…</span> does both layers at once: it invites the address into the tenant and adds the person.</td></tr>
+</table>
+<div class="flow">1 Sign in (Platform)  ─►  2 New organization  ─►  3 Units  ─►  4 Tenant seed (creates the tenant on B)
+   ─►  5 Invite yourself to the tenant  ─►  6 Invite users who have an account (optional)  ─►  7 Sign in to the tenant
+   ─►  8 New user… or Add person  ─►  9 Add membership / tenant admins</div>
+
+<div class="callout warn"><b>Create the tenant from a tenant seed, not on the Tenants page</b>
+A tenant made by hand on <span class="ui">Administration → Tenants → New tenant</span> isn't tied to any organization.
+Users signed in to it can't see the org, and a seed with the same tenant id is <b>Rejected</b> (“the tenant exists but was
+created by hand”). This is the case for the tenant <code>akhbar</code> already in your demo. Use a new tenant id for the
+seed (step 4). The Tenants page is for tenants that don't use Organization.
+</div>
+
+<h2>Part 1: as platform admin, without a tenant</h2>
+
+<div class="step">
+<h3><span class="num">1</span>Sign in to the platform</h3>
+<ol class="steps">
+  <li>Open the client (<code>http://localhost:6070</code>) and choose <span class="ui">Sign in</span>.</li>
+  <li>Leave <span class="ui">Organisation (tenant)</span> <b>empty</b> and continue.</li>
+  <li>On the identity service's login page, enter the bootstrap admin's email address and password.</li>
+  <li>If you're already a member of a tenant (from step 5 of an earlier run, for example), the <span class="ui">Choose a tenant</span>
+      page opens. Click <span class="ui">Platform</span> (<i>no tenant</i>), above the tenants.</li>
+</ol>
+<p class="result">✔ The sign-in page says “You are signed in as … (platform)”.</p>
+<div class="callout note"><b>Why without a tenant?</b>
+The Organization service treats a platform admin as one only when the sign-in has no tenant, or has one of the central deployment's own tenants.
+Signed in to one of B's tenants, the platform-admin role doesn't count there, and <span class="ui">New organization</span> is refused.
+Before Platform PR #121, a platform admin who belonged to exactly one tenant was always signed in to it, with no way to choose the platform.</div>
+</div>
+
+<div class="step">
+<h3><span class="num">2</span>Create the organization</h3>
+<ol class="steps">
+  <li>In the side menu, open <span class="path">Organization → Organizations</span>.</li>
+  <li>Click <span class="ui">New organization</span>. Only platform admins see this button.</li>
+  <li>Fill in:
+    <table>
+      <tr><th style="width:26%">Field</th><th>What to enter</th></tr>
+      <tr><td><span class="ui">Key</span> *</td><td>Lower case letters, digits and dashes, e.g. <code>akhbar-group</code>. It can't be changed later.</td></tr>
+      <tr><td><span class="ui">English name</span> *, <span class="ui">Arabic name</span> *</td><td>Both are required. The UI shows the one for the user's language.</td></tr>
+      <tr><td><span class="ui">Customer admins</span></td><td>You're already in it: the form adds you when it opens, as a chip in <span class="ui">Members of this tenant</span>. The chip may read <b>Unknown user</b>, because you're signed in without a tenant and there's nobody to look your name up among. That's expected, and your user id is saved. <b>Don't remove it.</b> In step 8 you'll work signed in to the new tenant, where your platform-admin role no longer counts, and being a customer admin is what lets you manage the org there. (<span class="ui">Add me</span> only appears if you removed yourself.)</td></tr>
+    </table></li>
+  <li>Click <span class="ui">Save</span>.</li>
+</ol>
+<p class="result">✔ “Organization … created.” The service also creates the unit types (Org › Sector › Department › Section),
+the positions <code>unit-admin</code> and <code>manager</code>, and the org's root unit.</p>
+</div>
+
+<div class="step">
+<h3><span class="num">3</span>Build the unit tree</h3>
+<ol class="steps">
+  <li>Open <span class="path">Organization → Units</span>. Pick the organization in the selector at the top (<span class="ui">Choose an organization…</span>).</li>
+  <li>In the <span class="ui">Unit tree</span>, select the root unit. Then click <span class="ui">Add Sector</span> (there's one button per unit type that can go under the selected unit).</li>
+  <li>Fill in <span class="ui">English name</span>, <span class="ui">Arabic name</span>, and optionally <span class="ui">Tags</span> and <span class="ui">Time zone</span> (empty means the org's time zone). Click <span class="ui">Add unit</span>.</li>
+  <li>Repeat to add a Department under the Sector, and Sections under the Department. A <b>Section</b> needs <span class="ui">Post categories</span>: either <span class="ui">All</span>, or at least one category.</li>
+</ol>
+<p>The unit you'll give its own tenant is usually a Department. Everything below it lives in that tenant.
+You can move a unit later by dragging it in the tree, or with <span class="ui">Move to…</span>.</p>
+</div>
+
+<div class="step">
+<h3><span class="num">4</span>Create the tenant: a tenant seed</h3>
+<ol class="steps">
+  <li>Open <span class="path">Organization → Tenant seeds</span> and click <span class="ui">New seed</span>.</li>
+  <li>Fill in every field marked *:
+    <table>
+      <tr><th style="width:24%">Field</th><th>What to enter</th><th style="width:26%">In the demo</th></tr>
+      <tr><td><span class="ui">Unit</span> *</td><td>The unit that owns the tenant. The units below it live in it.</td><td>your Department</td></tr>
+      <tr><td><span class="ui">Deployment</span> *</td><td>The <code>Platform:DeploymentId</code> of the deployment that should create the tenant.</td><td><code>branch</code></td></tr>
+      <tr><td><span class="ui">Tenant id</span> *</td><td>A slug, unique on that deployment. Don't use an id that already exists there.</td><td><code>akhbar-news</code></td></tr>
+      <tr><td><span class="ui">Tenant name</span> *</td><td>The display name.</td><td>Akhbar News</td></tr>
+      <tr><td><span class="ui">Hosts</span> *</td><td>Host names that resolve to the tenant, separated by commas.</td><td><code>akhbar-news.localhost</code></td></tr>
+      <tr><td><span class="ui">Database server</span> *</td><td>A server that the deployment knows.</td><td><code>tenant-data</code></td></tr>
+      <tr><td><span class="ui">Database name</span> *</td><td>The requested database. The host may place it elsewhere, and says so if it does.</td><td><code>tenant-akhbar-news</code></td></tr>
+      <tr><td><span class="ui">Modules</span></td><td>Empty means the deployment's default modules.</td><td>empty</td></tr>
+      <tr><td><span class="ui">Tenant admins</span></td><td>Leave this empty for now, since the org has no people yet. You'll fill it in step 9.</td><td>empty</td></tr>
+    </table></li>
+  <li>Click <span class="ui">Save</span> (“Seed … saved (version 1)”). Click <span class="ui">Refresh</span> until the status changes from
+      <b>Requested</b> to <b>Provisioning</b> to <b>Provisioned</b>. This usually takes under a minute: B's connector checks every 30 seconds.</li>
+</ol>
+<p class="result">✔ The tenant now exists on B. You can see it under <span class="path">Administration → Tenants</span>.</p>
+</div>
+
+<div class="step">
+<h3><span class="num">5</span>Make yourself a member of the new tenant</h3>
+<p>Signing in to a tenant needs an <b>Active</b> membership in the identity service. This applies to a platform admin too.</p>
+<ol class="steps">
+  <li>Open <span class="path">Administration → Members</span>. In <span class="ui">Tenant</span>, choose the new tenant.</li>
+  <li>Click <span class="ui">Invite</span>. Enter your own email address, a <span class="ui">Display name in this tenant</span>, and set <span class="ui">Role</span> to
+      <span class="ui">Tenant admin (manages this tenant's members)</span>. Click <span class="ui">Invite</span>.</li>
+  <li>In a new browser tab, open the identity service's <span class="ui">Invitations</span> page (<code>http://localhost:6090/Account/Invitations</code>)
+      and click <span class="ui">Join …</span> for the tenant. The app has no link to this page, and no email is sent.</li>
+</ol>
+<p class="result">✔ On the Members page (<span class="ui">Refresh</span>), you're listed as <b>Active</b>.</p>
+<div class="callout ok"><b>Fixed: “Tenant '…' is not known to the identity service”</b>
+Before Platform PR #119, this invitation failed. The identity service only accepted invitations into tenants it already knew,
+and a tenant created by a seed (or on the Tenants page) after it started wasn't one of them. Now a platform admin's
+invitation adds the tenant to the identity service together with its first member. A tenant admin still can't invite
+anyone into a tenant the identity service doesn't know.</div>
+</div>
+
+<div class="step">
+<h3><span class="num">6</span>Invite users who already have an account (optional)</h3>
+<p>For people who don't have an account yet, <span class="ui">New user…</span> in step 8a is simpler: it creates the account and adds the person in one go.
+Use this step for people who already have an account, or if <span class="ui">New user…</span> isn't available.</p>
+<ol class="steps">
+  <li>Still in <span class="path">Administration → Members</span> with the new tenant chosen, click <span class="ui">Invite</span> for each user.
+      Use <span class="ui">Member</span> or <span class="ui">Tenant admin</span> as the role.</li>
+  <li>Each user signs in to the identity service, opens <span class="ui">Invitations</span>, and clicks <span class="ui">Join …</span>. Until they do, they're <b>Invited</b>.</li>
+</ol>
+<div class="callout note"><b>An address without an account</b>
+The invitation creates the account without a password, and the Members page shows a box, <span class="ui">Set-password link for …</span>,
+with a <span class="ui">Copy</span> button. <b>No email is sent</b>: give the link to the person yourself. It works once, until the time shown.
+They set a password with it (see step 8a, “What the new user does”) and then join. Lost the link? Open the member's row menu and choose
+<span class="ui">New set-password link</span>. Earlier links stop working. The <span class="ui">Password</span> column shows <b>Set</b> or <b>Not set</b>.</div>
+</div>
+
+<h2>Part 2: signed in to the new tenant</h2>
+
+<div class="step">
+<h3><span class="num">7</span>Sign in to the tenant</h3>
+<ol class="steps">
+  <li>Sign out, then choose <span class="ui">Sign in</span> again. This time, enter the tenant id (e.g. <code>akhbar-news</code>) in <span class="ui">Organisation (tenant)</span>.</li>
+</ol>
+<p class="result">✔ The sign-in page says “You are signed in as … for tenant akhbar-news”. Under <span class="path">Organization → Organizations</span> you see
+the org: it has a seed for this tenant, and you're one of its customer admins.</p>
+</div>
+
+<div class="step">
+<h3><span class="num">8</span>Add the users to the organization as people</h3>
+<p>Two ways: <b>8a</b> for someone who has no account yet, <b>8b</b> for someone who is already an active member of the tenant.</p>
+
+<p><b>8a. New user…: create the account and the person together</b></p>
+<ol class="steps">
+  <li>Open <span class="path">Organization → People</span> (the org selected at the top) and click <span class="ui">New user…</span>.
+      The button only shows when you're signed in to a tenant, may manage members in the org, and the identity service lets you invite
+      into this tenant (a platform admin, or an admin of this tenant).</li>
+  <li>The <span class="ui">New user</span> dialog says it “creates the account in this tenant (…) on the identity service and adds the person to this organization”.
+      Fill in <span class="ui">Email</span> *, <span class="ui">Display name</span> * and <span class="ui">Role in the tenant</span>:
+      <span class="ui">Member</span> or <span class="ui">Tenant admin (manages the tenant's members)</span>. This role is only on the identity service. What they may do in
+      the organization comes from their memberships and positions (step 9). Click <span class="ui">Create</span>.</li>
+  <li>The dialog becomes <span class="ui">Account for …</span>:
+    <ul>
+      <li><b>A new account</b>: it shows the <span class="ui">Set-password link</span> with a <span class="ui">Copy</span> button. No email is sent, so give the link to the person yourself.
+          It works once, until the time shown.</li>
+      <li><b>An address that already has an account</b>: “… has an account already: they accept the invitation the next time they sign in.” No link is needed.</li>
+    </ul>
+    Click <span class="ui">Done</span>.</li>
+</ol>
+<p class="result">✔ The person is in the org's People list straight away, so you can give them a membership (step 9) before they've even set a password.</p>
+<p><b>What the new user does</b></p>
+<ol class="steps">
+  <li>Open the set-password link. The identity service's <span class="ui">Set your password</span> page shows their email address.</li>
+  <li>Enter <span class="ui">New password</span> and <span class="ui">Repeat the password</span>, then click <span class="ui">Set password</span>.</li>
+  <li>They land on <span class="ui">Invitations</span>. They click <span class="ui">Join …</span> for the tenant, and their membership becomes <b>Active</b>.</li>
+  <li>They sign in to the client with the tenant id in <span class="ui">Organisation (tenant)</span>, as in step 7.</li>
+</ol>
+<p>Lost or expired link? <span class="path">Administration → Members</span>, the member's row menu, <span class="ui">New set-password link</span>
+(“Lost it? Administration → Members issues a new link.”). It only works for an account that never set a password.</p>
+
+<p><b>8b. Add person: for active members of the tenant</b></p>
+<ol class="steps">
+  <li>On <span class="path">Organization → People</span>, click <span class="ui">Add person</span>.</li>
+  <li>In <span class="ui">User</span>, type a name, or click <span class="ui">Browse…</span>. The list comes from the tenant's <b>active</b> members (step 6).
+      <span class="ui">Display name</span> and <span class="ui">Email</span> fill in automatically.</li>
+  <li>Optionally, fill in <span class="ui">Employee (HR profile)</span>: <span class="ui">Employee number</span>, <span class="ui">Job title</span> and <span class="ui">Hired on</span>. Click <span class="ui">Save</span>.</li>
+</ol>
+<p><span class="ui">Other identity…</span> is for users of <b>another deployment</b>: you type their token issuer and user id (subject) yourself.</p>
+</div>
+
+<div class="step">
+<h3><span class="num">9</span>Give them a place: memberships and tenant admins</h3>
+<ol class="steps">
+  <li>On <span class="path">Organization → People</span>, click <span class="ui">Add membership</span>.</li>
+  <li><span class="ui">Person</span>: type a name and pick the person from the list. Only people added in step 8 are listed
+      (“Not listed? Add them on this page first (Add person).”).</li>
+  <li>Choose the <span class="ui">Unit</span>. Choose a <span class="ui">Position</span>: <span class="ui">None (member only)</span>, <code>unit-admin</code> or <code>manager</code>.
+      The position's permissions apply on that unit and every unit below it.</li>
+  <li>Optionally, set <span class="ui">From</span> and <span class="ui">Until</span> (empty means open-ended). Tick <span class="ui">Primary membership</span> for the person's home unit
+      (one per person). Click <span class="ui">Save</span>.</li>
+  <li>To make someone an <b>admin of the tenant</b>, open <span class="path">Organization → Tenant seeds</span>, click <span class="ui">Edit</span> on the seed,
+      add them under <span class="ui">Tenant admins</span>, and click <span class="ui">Save</span>. This creates a new seed version.
+      They become <code>unit-admin</code> of the seed's unit, and the tenant grants them <code>access.grants.manage</code>.</li>
+</ol>
+<p class="result">✔ “Membership saved.” Within about 30 seconds, B's connector copies the change into the tenant and
+writes the grants for the position. After that, the person shows up in the tenant's user pickers, under the
+<span class="ui">Organization</span> tab.</p>
+</div>
+
+<h2>What doesn't exist (yet)</h2>
+<ul>
+  <li><b>An invitation to an organization.</b> “Inviting to the organization” really means two steps: the tenant invitation
+      (steps 5–6, accepted by the user) and then adding the person and a membership (steps 8–9, done by an admin, with no acceptance).</li>
+  <li><b>Emails.</b> Nothing is sent: not the invitation, not the set-password link. You pass the link on yourself, and users open the identity service's <span class="ui">Invitations</span> page themselves.</li>
+  <li><b>Self-registration.</b> Nobody can create their own account. An admin creates it (<span class="ui">New user…</span> or <span class="ui">Invite</span>).</li>
+  <li><b>Linking a hand-made tenant to an org.</b> Create the tenant from a seed instead (step 4).</li>
+</ul>
+
+<h2>Common problems</h2>
+<table>
+  <tr><th style="width:30%">You see</th><th style="width:33%">Why</th><th>What to do</th></tr>
+  <tr><td>Invite fails: “Tenant '…' is not known to the identity service.”</td>
+      <td>The tenant was created after the identity service started, so the identity service has no record of it.</td>
+      <td><b>Fixed by Platform PR #119</b> for platform admins: the first invitation adds the tenant. A tenant admin gets 403 for an unknown tenant. Ask a platform admin to send the first invitation.</td></tr>
+  <tr><td><span class="ui">New organization</span> is missing, or creating an org is refused</td>
+      <td>You're signed in to one of B's tenants, where the platform-admin role doesn't count on the central service.</td>
+      <td>Sign out. Sign in with <span class="ui">Organisation (tenant)</span> left empty, and choose <span class="ui">Platform</span> on <span class="ui">Choose a tenant</span> (step 1).</td></tr>
+  <tr><td>The org isn't listed after signing in to the tenant, or its pages answer 403</td>
+      <td>The org has no seed for this tenant id (for example, the tenant was made on the Tenants page), or you're not a customer admin, person or member of the org.</td>
+      <td>Create the tenant from a seed (step 4). Add yourself back under <span class="ui">Customer admins</span> (edit the org, step 2), signed in without a tenant.</td></tr>
+  <tr><td>The seed is <b>Rejected</b></td>
+      <td>The tenant id already exists on the deployment, or the id isn't a slug, a host belongs to another tenant, or the database server is unknown.</td>
+      <td>Read <b>Reason</b> on the seed. Edit the seed with a new tenant id or the right server (<code>tenant-data</code> in the demo).</td></tr>
+  <tr><td>The seed stays <b>Requested</b></td>
+      <td>The deployment id doesn't match, or B's connector can't reach the central service.</td>
+      <td>Check <span class="ui">Deployment</span> (<code>branch</code> in the demo). Wait one to two minutes, then look at B's log in the Aspire dashboard.</td></tr>
+  <tr><td>Sign-in refused: “not a member of tenant …” or “membership … is invited, not active”</td>
+      <td>The user has no membership in the tenant, or hasn't accepted the invitation yet.</td>
+      <td>Invite them (step 6). They accept on <code>/Account/Invitations</code>.</td></tr>
+  <tr><td><span class="ui">Add person</span> doesn't find a user</td>
+      <td>Only <b>active</b> members of the tenant are listed.</td>
+      <td>The user accepts the invitation first (a new account sets its password with the link first). Or use <span class="ui">New user…</span> (step 8a), which adds the person right away.</td></tr>
+  <tr><td><span class="ui">New user…</span> isn't on the People page</td>
+      <td>You're signed in without a tenant, you may not manage members in the org, or the identity service doesn't let you invite into this tenant.</td>
+      <td>Sign in to the tenant (step 7) as a platform admin or an admin of the tenant. Or use step 6 and step 8b.</td></tr>
+  <tr><td>The set-password page says the link has expired, isn't complete, or the account has a password already</td>
+      <td>A link works once, until its expiry. A new link replaces earlier ones.</td>
+      <td>Copy the whole link. Ask for a <span class="ui">New set-password link</span> (step 6). If the account has a password, just sign in.</td></tr>
+  <tr><td><span class="ui">Add membership</span>: the person isn't in the list</td>
+      <td>The list only has the org's people.</td>
+      <td>Add them with <span class="ui">Add person</span> first.</td></tr>
+  <tr><td>403 “…names a tenant this deployment does not know, and the token was not issued for it”</td>
+      <td>A request named a tenant that the sign-in isn't for.</td>
+      <td>Sign in to that tenant (step 7).</td></tr>
+</table>
+
+<div class="footer">ModularBlazor · Organization module · docs/en/from-scratch-guide.html (source of this PDF)</div>
+</body>
+</html>
