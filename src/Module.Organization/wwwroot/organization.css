@@ -101,3 +101,6 @@
 /* A user field with the "other identity" boxes (Orgs: customer admins; People: a new person). */
 .og-identity { display: flex; flex-direction: column; gap: 4px; }
 .og-identity__other { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.og-intro { margin-block: 0 12px; }
+.og-copy { display: flex; gap: 8px; align-items: center; margin-block: 8px 4px; }
+.og-copy > .mud-input-wrapper { flex: 1 1 auto; min-width: 0; }

@@ -295,15 +295,17 @@ checkout next to this repo:
 ```
 <workspace>/Platform               git clone https://github.com/soft-square-net/ModularBlazor.Platform Platform
 <workspace>/Module.Organization      this repo
+<workspace>/Module.Impersonation     optional: git clone https://github.com/soft-square-net/ModularBlazor.Module.Impersonation Module.Impersonation
 ```
 
-(another location: `--property:PlatformRoot=<path>/`).
+(another location: `--property:PlatformRoot=<path>/`, `--property:ImpersonationRoot=<path>/`; `--property:ImpersonationRoot=none`
+leaves Impersonation out). Keep the checkouts on their `main`.
 
 | Resource | What |
 | --- | --- |
-| `identity` (5090) | the identity service of both deployments. It registers the connector's service client `organization-connector` (client credentials, scope `api`; the playground uses the service's one configurable service-client slot, `Identity:ElsaClient`), the tenant `newsdesk` and the account `manager@modular.local` in it |
+| `identity` (5090) | the identity service of both deployments. It registers the connector's service client `organization-connector` (client credentials, scope `api`; the playground uses the service's one configurable service-client slot, `Identity:ElsaClient`), the tenant `newsdesk` and its members `manager@modular.local` (Mona Manager), `writer@modular.local` (Wafa Writer), `karim@modular.local`, `laila@modular.local` and `hoda@modular.local` (هدى سالم); passwords in `playground/AppHost.cs`, development only |
 | `central` (5081) | deployment A: Organization in Central mode, `Platform:DeploymentId=central`, its connector pointed at itself; its own PostgreSQL server `central-data` |
-| `branch-core` | deployment B: the connector, `Platform:DeploymentId=branch`; its own PostgreSQL server `branch-data` |
+| `branch-core` | deployment B: the connector, `Platform:DeploymentId=branch`; its own PostgreSQL server `branch-data`. With a Module.Impersonation checkout (dev profile) also Impersonation, and the manager may **Act as** the other members of `newsdesk` |
 | `gateway` (5080) | B's YARP gateway: `/api/organization/local/*` and everything else to B, `/api/organization/*` to A (which does not know B's tenant: B's users are foreign callers there) |
 | `blzwebclient` (5070) | the Blazor client, on B's gateway |
 
@@ -339,6 +341,17 @@ waits until B's replica has the new name and the hub has nudged the manager. Eve
 Then sign in on http://localhost:5070 as `manager@modular.local` (`Dev-Manager-2026!`, tenant `newsdesk`), open
 **Organization** > Playground News, and run the script again: the tree shows **Live** and the new name within a few
 seconds, without Refresh.
+
+**Trying the pickers.** The script's last step adds the other members of `newsdesk` to the org as people without a unit
+and makes the manager a customer admin of the org. Signed in as the manager:
+
+- **People** > **Add membership**: type a name in **Person** (the org's people); **Add person**: type a name in **User**
+  (the tenant's members) or **Browse…**.
+- **Tenant seeds** > edit `newsdesk`: type names in **Tenant admins**.
+- **Orgs** > edit Playground News: **Customer admins**, type a name or **Browse…** (the Organization picker, with the
+  Organization and All members tabs).
+- **Act as** (Impersonation, in the header) Wafa Writer, who has no `org.read`: user fields fall back to the host's
+  picker. Arabic: switch the language in the user menu.
 
 Data stays in the Docker volumes `organization-playground-central` and `organization-playground-branch` and in
 `playground/.data`; delete them to start over. Delete them once if they are from before 1.0.0-preview.2: the central
