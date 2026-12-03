@@ -17,6 +17,10 @@
     <ModuleOutput>$(MSBuildThisFileDirectory)..\src\WebApi.Modules.Organization.Web\bin\$(Configuration)\net10.0\</ModuleOutput>
     <!-- Install loop: the module's build output, zipped like an upload (out/ is git-ignored). -->
     <ModulePackage>$(MSBuildThisFileDirectory)out\organization.zip</ModulePackage>
+    <!-- Optional: the Impersonation module ("Act as", to try the pickers as another user), from a checkout next to this
+         repo (<workspace>/Module.Impersonation); set ImpersonationRoot to use another one, or to "none" to leave it out. -->
+    <ImpersonationRoot Condition="'$(ImpersonationRoot)' == ''">$(MSBuildThisFileDirectory)..\..\Module.Impersonation\</ImpersonationRoot>
+    <WithImpersonation Condition="'$(ImpersonationRoot)' != 'none' And Exists('$(ImpersonationRoot)src\WebApi.Modules.Impersonation.Web\WebApi.Modules.Impersonation.Web.csproj')">true</WithImpersonation>
   </PropertyGroup>
 
   <ItemGroup>
@@ -35,6 +39,16 @@
     <ProjectReference Include="$(ModuleProject)" IsAspireProjectResource="false" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\src\WebApi.Modules.Organization.Client\WebApi.Modules.Organization.Client.csproj" IsAspireProjectResource="false" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\src\Module.Organization\Module.Organization.csproj" IsAspireProjectResource="false" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(WithImpersonation)' == 'true'">
+    <!-- Impersonation, built like this module and loaded from its build output (dev loop only). -->
+    <ProjectReference Include="$(ImpersonationRoot)src\WebApi.Modules.Impersonation.Web\WebApi.Modules.Impersonation.Web.csproj" IsAspireProjectResource="false" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="$(ImpersonationRoot)src\WebApi.Modules.Impersonation.Client\WebApi.Modules.Impersonation.Client.csproj" IsAspireProjectResource="false" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="$(ImpersonationRoot)src\Module.Impersonation\Module.Impersonation.csproj" IsAspireProjectResource="false" ReferenceOutputAssembly="false" />
+    <AssemblyMetadata Include="ImpersonationOutput" Value="$([System.IO.Path]::GetFullPath('$(ImpersonationRoot)src\WebApi.Modules.Impersonation.Web\bin\$(Configuration)\net10.0\'))" />
+    <AssemblyMetadata Include="ImpersonationApiClientOutput" Value="$([System.IO.Path]::GetFullPath('$(ImpersonationRoot)src\WebApi.Modules.Impersonation.Client\bin\$(Configuration)\net10.0\soft.square.net.WebApi.Modules.Impersonation.Client.dll'))" />
+    <AssemblyMetadata Include="ImpersonationUiOutput" Value="$([System.IO.Path]::GetFullPath('$(ImpersonationRoot)src\Module.Impersonation\bin\$(Configuration)\net10.0\soft.square.net.Module.Impersonation.dll'))" />
   </ItemGroup>
 
   <ItemGroup>

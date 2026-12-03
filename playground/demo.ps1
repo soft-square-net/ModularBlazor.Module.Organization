@@ -20,6 +20,10 @@
     6. renames the Section on the central service, waits until B's replica has it and the live topic has nudged the
        manager.
 
+    7. for the pickers: adds the other members of newsdesk (Wafa, Karim, Laila, Hoda) to the org as people without a unit,
+       and makes the manager a customer admin of the org, so she can add memberships, seed admins and org admins by typing
+       a name (Organization > People > Add membership; Tenant seeds; Orgs > Edit).
+
   Every step is idempotent: run it again to repeat the checks (step 5 renames the Section again each run).
   Exits with 1 when a check fails. Windows PowerShell 5.1 or PowerShell 7.
 
@@ -370,6 +374,29 @@ if ($subscribed.ok) {
 if ($live.Socket.State -eq [System.Net.WebSockets.WebSocketState]::Open) {
     [void] $live.Socket.CloseAsync([System.Net.WebSockets.WebSocketCloseStatus]::NormalClosure, 'done', [Threading.CancellationToken]::None).GetAwaiter().GetResult()
 }
+
+# ------------------------------------------------------------------ 7. people for the pickers
+
+Step 'People for the pickers'
+$others = @(
+    @{ Email = 'writer@modular.local'; Password = 'Dev-Writer-2026!'; Name = 'Wafa Writer' },
+    @{ Email = 'karim@modular.local'; Password = 'Dev-Karim-2026!'; Name = 'Karim Adel' },
+    @{ Email = 'laila@modular.local'; Password = 'Dev-Laila-2026!'; Name = 'Laila Nabil' },
+    @{ Email = 'hoda@modular.local'; Password = 'Dev-Hoda-2026!'; Name = 'هدى سالم' }
+)
+$people = @((Send GET ($orgUrl + 'persons') -token $admin).Json)
+foreach ($u in $others) {
+    $sub = (Get-Claims (Get-UserToken $u.Email $u.Password $Tenant)).sub
+    if (@($people | Where-Object subject -eq $sub).Count -gt 0) { Ok "found person $($u.Name)"; continue }
+    Send POST ($orgUrl + 'persons') @{ issuer = $issuer; subject = $sub; displayName = $u.Name; email = $u.Email } -token $admin | Out-Null
+    Ok "added person $($u.Name) (no unit yet: add a membership in the app)"
+}
+$org = (Send GET ($Central + "orgs/$($org.id)") -token $admin).Json
+if (@($org.admins | Where-Object { $_.subject -eq $managerSub -and $_.issuer -eq $issuer }).Count -eq 0) {
+    $admins = @($org.admins | ForEach-Object { @{ issuer = $_.issuer; subject = $_.subject } }) + @(@{ issuer = $issuer; subject = $managerSub })
+    Send PUT ($orgUrl + 'admins') @{ admins = $admins } -token $admin | Out-Null
+    Ok "the manager is now a customer admin of the org"
+} else { Ok "the manager is a customer admin of the org" }
 
 Write-Host ''
 Write-Host "Org $($org.id) | root $($org.rootUnitId) | sector $($sector.id) | department $($department.id) | Section $($section.id) | seed $($seed.id)"

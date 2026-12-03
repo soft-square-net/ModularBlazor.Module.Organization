@@ -70,6 +70,9 @@ read. It has **no email addresses and no status**: use the dialog (or the platfo
 - **People → Add person**: the user is picked from the platform's member search only (they are not in the org yet),
   with **Browse…** opening `platform/pick-user` directly. The name, and the email address when the user may see it,
   fill the empty boxes. **Other identity…** gives the typed issuer and subject instead.
+- **People → Add membership → Person** and **Tenant seeds → Tenant admins** (several): an autocomplete over the org's people
+  (name, email address or user id), since a membership or a seed admin is someone already in the org. Someone not
+  listed is added first with **Add person**, or, without an account yet, with **New user…** ([New user](new-user.md)).
 
 ## Checking it
 
