@@ -25,7 +25,7 @@ public sealed class UnitForm
 
     public string TimeZone { get; set; } = "";
 
-    /// <summary>Content post category ids, in the order picked.</summary>
+    /// <summary>Taxonomies term ids (Content's categories are terms), in the order picked; or the wildcard <c>*</c> alone.</summary>
     public List<string> Categories { get; set; } = [];
 
     public bool IsNew => Id is null;
@@ -54,7 +54,7 @@ public sealed class UnitForm
         var holds = type?.HoldsCategories ?? false;
         if (holds && Clean(Categories).Count == 0) problems.Add("A section needs at least one post category.");
         if (!holds && Clean(Categories).Count > 0) problems.Add("Only sections hold post categories.");
-        if (ContentCategories.IsAll(Clean(Categories)) && Clean(Categories).Count > 1)
+        if (SectionCategories.IsAll(Clean(Categories)) && Clean(Categories).Count > 1)
             problems.Add("All categories can't be combined with other categories.");
         return problems;
     }

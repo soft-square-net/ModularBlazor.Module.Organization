@@ -1,7 +1,7 @@
 namespace soft.square.net.Module.Organization.Tests;
 
 /// <summary>
-/// Where the pages get their lists from: the platform's permission catalog, Content's post categories and the setting
+/// Where the pages get their lists from: the platform's permission catalog, Taxonomies' terms (a Section's post categories) and the setting
 /// Organization:BaseUrl.
 /// </summary>
 public class SourcesTests
@@ -44,35 +44,74 @@ public class SourcesTests
     }
 
     [Fact]
-    public void Content_categories_come_by_press_then_name_and_unknown_saved_ids_are_kept()
+    public void Term_lookups_ask_only_for_term_ids_in_chunks_of_100_and_parse_the_names()
     {
-        var categories = ContentCategories.Parse("""
-            [ { "id": "sports", "pressId": "daily", "name": "Sports" }, { "id": "local", "pressId": "daily", "name": "Local" },
-              { "id": "arts", "pressId": "weekly", "name": "" }, { "id": "", "pressId": "x", "name": "nothing" } ]
-            """);
+        SectionCategories.LookupUrls(["12", "sports", "*", "0", "-3", "12", "7"])
+            .ShouldBe(["api/taxonomies/terms/lookup?ids=12&ids=7"]);
+        SectionCategories.LookupUrls(Enumerable.Range(1, 250).Select(i => i.ToString())).Count.ShouldBe(3);
 
-        categories.Select(c => c.Id).ShouldBe(["local", "sports", "arts"]);
-        categories.Last().Name.ShouldBe("arts"); // no name: the id
-        ContentCategories.Unknown(["local", "gone"], categories).ShouldBe(["gone"]);
+        var terms = SectionCategories.Parse("""
+            [ { "id": 12, "schemeKey": "sections", "schemeName": "Sections", "name": "Sports", "path": "News/Sports" },
+              { "id": 7, "schemeKey": "sections", "name": "" }, { "id": 0, "name": "nothing" } ]
+            """);
+        terms.Select(t => t.Id).ShouldBe(["12", "7"]);
+        terms[0].ShouldBe(new SectionTerm("12", "Sports", "News/Sports", "Sections"));
+        terms[1].Name.ShouldBe("7"); // no name: the id
+    }
+
+    [Theory]
+    [InlineData("42", true)]
+    [InlineData("1", true)]
+    [InlineData("0", false)]
+    [InlineData("-1", false)]
+    [InlineData("+4", false)]
+    [InlineData("sports", false)]
+    [InlineData("*", false)]
+    [InlineData("", false)]
+    public void A_term_id_is_a_positive_whole_number(string id, bool term)
+    {
+        SectionCategories.IsTermId(id).ShouldBe(term);
     }
 
     [Fact]
     public void Toggling_a_category_keeps_the_order_picked()
     {
-        var picked = ContentCategories.Toggle([], "local");
-        picked = ContentCategories.Toggle(picked, "sports");
-        picked.ShouldBe(["local", "sports"]);
-        ContentCategories.Toggle(picked, "local").ShouldBe(["sports"]);
+        var picked = SectionCategories.Toggle([], "12");
+        picked = SectionCategories.Toggle(picked, "7");
+        picked.ShouldBe(["12", "7"]);
+        SectionCategories.Toggle(picked, "12").ShouldBe(["7"]);
     }
 
     [Fact]
     public void All_categories_stands_alone()
     {
-        var all = ContentCategories.Toggle(["local", "sports"], ContentCategories.All);
+        var all = SectionCategories.Toggle(["12", "7"], SectionCategories.All);
         all.ShouldBe(["*"]);
-        ContentCategories.IsAll(all).ShouldBeTrue();
-        ContentCategories.Toggle(all, "local").ShouldBe(["local"]);
-        ContentCategories.Toggle(all, ContentCategories.All).ShouldBeEmpty();
+        SectionCategories.IsAll(all).ShouldBeTrue();
+        SectionCategories.Toggle(all, "12").ShouldBe(["12"]);
+        SectionCategories.Toggle(all, SectionCategories.All).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Picking_terms_replaces_the_terms_and_keeps_the_unknown_ids()
+    {
+        // saved: an old Content category id, a removed term, a term; the dialog answers two terms
+        var picked = SectionCategories.Picked(["sports", "99", "12"], ["7", "12", "7", " "], new HashSet<string> { "sports", "99" });
+        picked.ShouldBe(["7", "12", "sports", "99"]);
+
+        SectionCategories.Picked(["*"], ["7"], new HashSet<string>()).ShouldBe(["7"]); // terms replace the wildcard
+        SectionCategories.Picked(["12"], [], new HashSet<string>()).ShouldBeEmpty();   // all unticked
+    }
+
+    [Fact]
+    public void Term_read_errors_are_told_by_status()
+    {
+        SectionCategories.Describe(new HttpRequestException("x", null, System.Net.HttpStatusCode.Forbidden)).Text.ShouldContain("403");
+        SectionCategories.Describe(new HttpRequestException("x", null, System.Net.HttpStatusCode.NotFound)).Text.ShouldContain("not installed");
+        var other = SectionCategories.Describe(new HttpRequestException("x", null, System.Net.HttpStatusCode.BadGateway));
+        other.Args.ShouldBe([502]);
+        SectionCategories.Describe(new HttpRequestException("down")).Text.ShouldContain("can't be reached");
+        SectionCategories.Describe(new System.Text.Json.JsonException()).Text.ShouldContain("not understood");
     }
 
     [Theory]

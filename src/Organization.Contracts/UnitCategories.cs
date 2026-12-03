@@ -1,11 +1,14 @@
 namespace soft.square.net.Organization.Contracts;
 
 /// <summary>
-/// The post categories of a unit (Content category ids, see <see cref="OrgUnitDto.Categories"/>,
-/// <see cref="OrgUnitSnapshot.Categories"/> and <see cref="IUnitDirectory.CategoriesOfAsync"/>), and the wildcard
-/// <see cref="All"/>: a Section that serves every category (Multimedia, SEO) holds <c>["*"]</c>, alone. Consumers that
-/// check a post's category against a unit's categories (the Elsa check <c>EnsurePostInUnitCategories</c>, for one)
-/// treat <c>*</c> as a match for any category: use <see cref="Covers"/>.
+/// The post categories of a unit (see <see cref="OrgUnitDto.Categories"/>, <see cref="OrgUnitSnapshot.Categories"/> and
+/// <see cref="IUnitDirectory.CategoriesOfAsync"/>): Taxonomies term ids, as strings (<c>"42"</c>). Content's categories are
+/// Taxonomies terms (a category's id is its term's id, in each press that uses it), so a post's categories are term ids
+/// too and compare with a unit's as they are. A Section saved before categories were terms may still hold Content
+/// category ids of old (<c>sports</c>): they match only posts of those old categories, and the Units editor marks them
+/// unknown. The wildcard <see cref="All"/>: a Section that serves every category (Multimedia, SEO) holds <c>["*"]</c>,
+/// alone. Consumers that check a post's category against a unit's categories (the Elsa check
+/// <c>EnsurePostInUnitCategories</c>, for one) treat <c>*</c> as a match for any category: use <see cref="Covers"/>.
 /// </summary>
 public static class UnitCategories
 {

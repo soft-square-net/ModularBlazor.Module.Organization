@@ -8,7 +8,7 @@
 @*
   The org's unit tree (GET .../units, .../unit-types) as an explorer: expand, select, drag a unit onto another to move
   it with its subtree (POST .../units/{id}/move; "Move to…" does the same from the keyboard). The selected unit's
-  editor: names, tags, time zone and, for a Section, its post categories from Content (at least one). Add a child of an
+  editor: names, tags, time zone and, for a Section, its post categories: Taxonomies terms, picked in the Taxonomies dialog (at least one). Add a child of an
   allowed type, remove a leaf. The tree reloads when another admin changes the org (live topic organization:org:{id},
   when the deployment publishes it) and on Refresh.
 *@
@@ -254,7 +254,7 @@
         }
         @if (unit.Categories.Count > 0)
         {
-          <span class="mud-tree__badge" title="@L["Post categories"]">@(ContentCategories.IsAll(unit.Categories) ? L["All"] : unit.Categories.Count)</span>
+          <span class="mud-tree__badge" title="@L["Post categories"]">@(SectionCategories.IsAll(unit.Categories) ? L["All"] : unit.Categories.Count)</span>
         }
       </div>
       @if (node.HasChildren)
@@ -404,7 +404,7 @@
       <dt>@L["Time zone"]</dt><dd dir="ltr">@(unit.TimeZone ?? L["the organization's"])</dd>
       @if (type?.HoldsCategories == true)
       {
-        <dt>@L["Post categories"]</dt><dd dir="@(ContentCategories.IsAll(unit.Categories) ? "auto" : "ltr")">@(ContentCategories.IsAll(unit.Categories) ? L["All categories"] : Lists.Join(unit.Categories))</dd>
+        <dt>@L["Post categories"]</dt><dd><CategoryNames Ids="unit.Categories" /></dd>
       }
       <dt>@L["Tenant"]</dt>
       <dd>

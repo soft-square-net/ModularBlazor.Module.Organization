@@ -1,0 +1,71 @@
+@inject IStringLocalizerFactory Texts
+@inject IHttpClientFactory HttpClients
+
+@*
+  A Section's post categories, read-only: the Taxonomies terms' names ("All categories" for the wildcard), each id
+  Taxonomies does not know marked unknown, the ids alone when the names can't be read.
+    <CategoryNames Ids="unit.Categories" />
+*@
+
+@if (Ids.Count == 0)
+{
+  <span>—</span>
+}
+else if (SectionCategories.IsAll(Ids))
+{
+  <span>@L["All categories"]</span>
+}
+else
+{
+  <span class="og-category-names">
+    @foreach (var id in Ids)
+    {
+      @if (_terms?.GetValueOrDefault(id) is { } term)
+      {
+        <span class="mud-lookup-chip" title="@term.Path">@term.Name</span>
+      }
+      else if (_terms is not null)
+      {
+        <span class="mud-lookup-chip og-chip--unknown" title="@L["Taxonomies has no term with this id: remove it and choose a term."]"><span class="og-muted">@L["Unknown"]:</span> <bdi dir="ltr">@id</bdi></span>
+      }
+      else
+      {
+        <span class="mud-lookup-chip"><bdi dir="ltr">@id</bdi></span>
+      }
+    }
+  </span>
+  @if (_error is not null)
+  {
+    <span class="mud-input-helper-text mud-input-error" role="alert">@_error</span>
+  }
+}
+
+@code {
+  [Parameter] public IReadOnlyList<string> Ids { get; set; } = [];
+
+  private IReadOnlyDictionary<string, SectionTerm>? _terms;
+  private string? _error;
+  private string _loaded = "";
+  private IStringLocalizer? _l;
+  private IStringLocalizer L => _l ??= Texts.Create(typeof(OrganizationPageBase));
+
+  protected override async Task OnParametersSetAsync()
+  {
+    var key = string.Join(",", Ids);
+    if (key == _loaded) return;
+    _loaded = key;
+    _terms = null;
+    _error = null;
+    if (Ids.Count == 0 || SectionCategories.IsAll(Ids)) return;
+    try
+    {
+      _terms = await SectionCategories.LoadAsync(() => HttpClients.CreateClient(HttpClientNames.WebApi), Ids);
+    }
+    catch (AccessTokenNotAvailableException ex) { ex.Redirect(); }
+    catch (Exception e)
+    {
+      var error = SectionCategories.Describe(e);
+      _error = L[error.Text, error.Args];
+    }
+  }
+}

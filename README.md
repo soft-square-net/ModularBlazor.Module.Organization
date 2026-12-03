@@ -78,7 +78,7 @@ Callers with a tenant the central deployment knows, or with none, are authorized
 | --- | --- |
 | `GET/POST /orgs`, `GET/PUT /orgs/{orgId}`, `PUT /orgs/{orgId}/admins` | orgs you can see; create (platform admins: seeds the unit types, positions and root unit) |
 | `GET/POST /orgs/{orgId}/unit-types` | the unit types and which types each may sit under |
-| `GET/POST /orgs/{orgId}/units`, `GET/PUT/DELETE .../units/{unitId}`, `POST .../move`, `GET .../tenant` | the tree; a Section holds at least one Content category id, or `*` alone for all categories ([docs](docs/en/categories.md)); moving rebases the subtree; `tenant` is the unit's owning tenant seed |
+| `GET/POST /orgs/{orgId}/units`, `GET/PUT/DELETE .../units/{unitId}`, `POST .../move`, `GET .../tenant` | the tree; a Section holds at least one Taxonomies term id (Content's categories point to terms), or `*` alone for all categories ([docs](docs/en/categories.md)); moving rebases the subtree; `tenant` is the unit's owning tenant seed |
 | `GET/POST /orgs/{orgId}/persons`, `PUT .../persons/{personId}` | people (identity issuer and subject, optional employee profile) |
 | `GET/POST /orgs/{orgId}/memberships`, `PUT/DELETE .../memberships/{membershipId}` | a person in a unit, with an optional position and dates; one primary per person |
 | `GET/POST /orgs/{orgId}/positions`, `PUT .../positions/{positionId}` | position definitions and their permissions |

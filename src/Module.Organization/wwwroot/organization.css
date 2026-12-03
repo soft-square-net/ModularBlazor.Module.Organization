@@ -59,6 +59,7 @@
 .og-chip--error { border-color: var(--mud-palette-error); color: var(--mud-palette-error); }
 .og-chip--info { border-color: var(--mud-palette-info); color: var(--mud-palette-info); }
 .mud-lookup-chip.og-chip--unknown { border: 1px dashed var(--mud-palette-warning); }
+.og-category-names { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .og-badge--tenant { color: var(--mud-palette-primary); }
 
 /* The explorer: the tree beside the editor. */
