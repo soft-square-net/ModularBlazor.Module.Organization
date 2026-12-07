@@ -76,6 +76,12 @@
 .og-categories__press { padding: 6px 8px 2px; color: var(--mud-palette-text-secondary); text-transform: uppercase; letter-spacing: .04em; }
 .og-permissions__group { border: 1px solid var(--mud-palette-lines-default); border-radius: var(--mud-default-borderradius, 8px); padding: 6px 10px; }
 .og-permissions__group summary { cursor: pointer; padding-block: 4px; }
+/* A permission row: the checkbox, the name, and the description on its own line under the name. The shared picker row
+   is one flex line whose description does not shrink, so a long description pushed the name over the checkbox. */
+.og-permissions .mud-lookup-picker__row { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; row-gap: 2px; align-items: start; }
+.og-permissions .mud-lookup-picker__row > input { grid-row: 1 / span 2; margin: 3px 0 0; }
+.og-permissions .mud-lookup-picker__text,
+.og-permissions .mud-lookup-picker__cell { grid-column: 2; justify-self: start; min-width: 0; overflow-wrap: anywhere; }
 
 /* Seeds: the status history. Links: the states. */
 .og-history summary { cursor: pointer; margin-block: 8px; }
