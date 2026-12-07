@@ -65,6 +65,32 @@ public class OtherAggregateRules
         Should.Throw<DomainException>(() => PositionDefinition.Create(_tree.OrgId, "x", "X", null, ["shifts"], Now));
     }
 
+    [Fact]
+    public void APositionGivesAtMostTheOrgsLimit()
+    {
+        var hundred = Enumerable.Range(1, 100).Select(i => $"module{i}.use").ToList();
+        PositionDefinition.Create(_tree.OrgId, "all", "All", null, hundred, Now).Permissions.Count.ShouldBe(100);
+        Should.Throw<DomainException>(() => PositionDefinition.Create(_tree.OrgId, "all", "All", null, [.. hundred, "one.more"], Now));
+
+        var position = PositionDefinition.Create(_tree.OrgId, "few", "Few", null, hundred.Take(10), Now, maxPermissions: 10);
+        Should.Throw<DomainException>(() => position.Update("Few", null, hundred.Take(11), Now, maxPermissions: 10));
+        position.Update("Few", null, hundred.Take(11), Now, maxPermissions: 11);
+        position.Permissions.Count.ShouldBe(11);
+    }
+
+    [Fact]
+    public void AnOrgsSettingsAreBoundedAndBumpItsVersion()
+    {
+        var org = Org.Create(_tree.OrgId, _tree.Root.Id, "acme", "Acme", null, null, Now);
+        org.Settings.MaxPositionPermissions.ShouldBe(OrgSettings.DefaultMaxPositionPermissions);
+
+        org.ChangeSettings(OrgSettings.Create(150), Now);
+        org.Settings.MaxPositionPermissions.ShouldBe(150);
+        org.Version.ShouldBe(1);
+        Should.Throw<DomainException>(() => OrgSettings.Create(0));
+        Should.Throw<DomainException>(() => OrgSettings.Create(OrgSettings.MaxMaxPositionPermissions + 1));
+    }
+
     private TenantSeed Seed() =>
         TenantSeed.Create(_tree.OrgId, _tree.Root.Id, "eu-1", "acme", "Acme", ["acme.example.com"], "pg-1", "acme_db", ["content"], [], Now);
 

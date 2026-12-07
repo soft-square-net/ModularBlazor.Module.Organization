@@ -124,6 +124,7 @@ public sealed class CentralThroughUseCases(OrganizationDatabase central) : IOrga
     public Task<OrgDto> GetOrgAsync(Guid orgId, CancellationToken ct = default) => throw new NotSupportedException();
     public Task<OrgDto> CreateOrgAsync(CreateOrgRequest request, CancellationToken ct = default) => throw new NotSupportedException();
     public Task<OrgDto> UpdateOrgAsync(Guid orgId, UpdateOrgRequest request, CancellationToken ct = default) => throw new NotSupportedException();
+    public Task<OrgDto> UpdateOrgSettingsAsync(Guid orgId, UpdateOrgSettingsRequest request, CancellationToken ct = default) => throw new NotSupportedException();
     public Task<OrgDto> SetOrgAdminsAsync(Guid orgId, SetOrgAdminsRequest request, CancellationToken ct = default) => throw new NotSupportedException();
     public Task<IReadOnlyList<UnitTypeDto>> ListUnitTypesAsync(Guid orgId, CancellationToken ct = default) => throw new NotSupportedException();
     public Task<UnitTypeDto> CreateUnitTypeAsync(Guid orgId, CreateUnitTypeRequest request, CancellationToken ct = default) => throw new NotSupportedException();

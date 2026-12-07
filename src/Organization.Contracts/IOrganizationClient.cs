@@ -14,6 +14,7 @@ public interface IOrganizationClient
     Task<OrgDto> GetOrgAsync(Guid orgId, CancellationToken ct = default);
     Task<OrgDto> CreateOrgAsync(CreateOrgRequest request, CancellationToken ct = default);
     Task<OrgDto> UpdateOrgAsync(Guid orgId, UpdateOrgRequest request, CancellationToken ct = default);
+    Task<OrgDto> UpdateOrgSettingsAsync(Guid orgId, UpdateOrgSettingsRequest request, CancellationToken ct = default);
     Task<OrgDto> SetOrgAdminsAsync(Guid orgId, SetOrgAdminsRequest request, CancellationToken ct = default);
 
     // Unit types

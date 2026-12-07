@@ -33,6 +33,8 @@ public sealed class OrgConfiguration : IEntityTypeConfiguration<OrgEntity>
         org.HasIndex(o => o.Key).IsUnique();
         org.Names();
         org.Property(o => o.Version).IsConcurrencyToken();
+        org.ComplexProperty(o => o.Settings, settings =>
+            settings.Property(s => s.MaxPositionPermissions).HasDefaultValue(OrgSettings.DefaultMaxPositionPermissions));
         org.HasMany(o => o.Admins).WithOne().HasForeignKey("OrgId").OnDelete(DeleteBehavior.Cascade);
         org.Navigation(o => o.Admins).UsePropertyAccessMode(PropertyAccessMode.Field).AutoInclude();
     }

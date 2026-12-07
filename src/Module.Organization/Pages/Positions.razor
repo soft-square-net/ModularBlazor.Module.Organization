@@ -95,7 +95,8 @@
         </div>
       </div>
       <h3 class="mud-typography mud-typography-subtitle1">@L["Permissions"]</h3>
-      <PermissionPicker Catalog="_catalog" CatalogError="_catalogError" Selected="f.Permissions" SelectedChanged="p => f.Permissions = p" />
+      <PermissionPicker Catalog="_catalog" CatalogError="_catalogError" Selected="f.Permissions" SelectedChanged="p => f.Permissions = p"
+                        Max="Org?.Settings?.MaxPositionPermissions" />
       @if (_formError is not null)
       {
         <p class="mud-input-helper-text mud-input-error" role="alert">@_formError</p>

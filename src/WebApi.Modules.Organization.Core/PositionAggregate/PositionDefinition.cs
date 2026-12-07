@@ -1,3 +1,5 @@
+using soft.square.net.WebApi.Modules.Organization.Core.OrgAggregate;
+
 namespace soft.square.net.WebApi.Modules.Organization.Core.PositionAggregate;
 
 /// <summary>
@@ -23,16 +25,18 @@ public sealed class PositionDefinition : AggregateRoot<Guid>
     public DateTimeOffset UpdatedAt { get; private set; }
     public int Version { get; private set; }
 
-    public static PositionDefinition Create(Guid orgId, string key, string? nameEn, string? nameAr, IEnumerable<string>? permissions, DateTimeOffset now)
+    public static PositionDefinition Create(Guid orgId, string key, string? nameEn, string? nameAr, IEnumerable<string>? permissions, DateTimeOffset now,
+        int maxPermissions = OrgSettings.DefaultMaxPositionPermissions)
     {
         var position = new PositionDefinition { Id = Guid.CreateVersion7(), OrgId = orgId, Key = Rules.Key(key, "A position's key"), UpdatedAt = now };
-        position.Set(nameEn, nameAr, permissions);
+        position.Set(nameEn, nameAr, permissions, maxPermissions);
         return position;
     }
 
-    public void Update(string? nameEn, string? nameAr, IEnumerable<string>? permissions, DateTimeOffset now)
+    public void Update(string? nameEn, string? nameAr, IEnumerable<string>? permissions, DateTimeOffset now,
+        int maxPermissions = OrgSettings.DefaultMaxPositionPermissions)
     {
-        Set(nameEn, nameAr, permissions);
+        Set(nameEn, nameAr, permissions, maxPermissions);
         UpdatedAt = now;
         Version++;
     }
@@ -52,9 +56,9 @@ public sealed class PositionDefinition : AggregateRoot<Guid>
         Create(orgId, ManagerKey, "Manager", "مدير", [OrgPermissions.Read, OrgPermissions.UnitsManage, "shifts.manage"], now)
     ];
 
-    private void Set(string? nameEn, string? nameAr, IEnumerable<string>? permissions)
+    private void Set(string? nameEn, string? nameAr, IEnumerable<string>? permissions, int maxPermissions)
     {
         (NameEn, NameAr) = Rules.Names(nameEn, nameAr, "A position");
-        _permissions = Rules.Permissions(permissions);
+        _permissions = Rules.Permissions(permissions, maxPermissions);
     }
 }

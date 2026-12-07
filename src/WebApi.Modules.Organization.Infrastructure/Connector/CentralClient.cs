@@ -132,6 +132,7 @@ public sealed class CentralOrganizationClient(CentralHttp central) : IOrganizati
     public Task<OrgDto> GetOrgAsync(Guid orgId, CancellationToken ct = default) => Get<OrgDto>(Org(orgId), ct);
     public Task<OrgDto> CreateOrgAsync(CreateOrgRequest request, CancellationToken ct = default) => Send<OrgDto>(HttpMethod.Post, "orgs", request, ct);
     public Task<OrgDto> UpdateOrgAsync(Guid orgId, UpdateOrgRequest request, CancellationToken ct = default) => Send<OrgDto>(HttpMethod.Put, Org(orgId), request, ct);
+    public Task<OrgDto> UpdateOrgSettingsAsync(Guid orgId, UpdateOrgSettingsRequest request, CancellationToken ct = default) => Send<OrgDto>(HttpMethod.Put, $"{Org(orgId)}/settings", request, ct);
     public Task<OrgDto> SetOrgAdminsAsync(Guid orgId, SetOrgAdminsRequest request, CancellationToken ct = default) => Send<OrgDto>(HttpMethod.Put, $"{Org(orgId)}/admins", request, ct);
 
     public Task<IReadOnlyList<UnitTypeDto>> ListUnitTypesAsync(Guid orgId, CancellationToken ct = default) => Get<IReadOnlyList<UnitTypeDto>>($"{Org(orgId)}/unit-types", ct);

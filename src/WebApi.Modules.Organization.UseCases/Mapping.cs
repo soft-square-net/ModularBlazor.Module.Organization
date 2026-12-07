@@ -14,7 +14,8 @@ namespace soft.square.net.WebApi.Modules.Organization.UseCases;
 public static class Mapping
 {
     public static OrgDto ToDto(this Org o) =>
-        new(o.Id, o.Key, o.NameEn, o.NameAr, o.RootUnitId, [.. o.Admins.Select(a => new OrgAdminDto(a.Issuer, a.Subject))], o.Version, o.CreatedAt);
+        new(o.Id, o.Key, o.NameEn, o.NameAr, o.RootUnitId, [.. o.Admins.Select(a => new OrgAdminDto(a.Issuer, a.Subject))], o.Version, o.CreatedAt,
+            new OrgSettingsDto(o.Settings.MaxPositionPermissions));
 
     public static UnitTypeDto ToDto(this UnitType t) => new(t.Id, t.OrgId, t.Key, t.NameEn, t.NameAr, [.. t.AllowedParents], t.HoldsCategories, t.Order);
 

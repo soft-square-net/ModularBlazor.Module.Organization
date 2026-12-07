@@ -275,7 +275,6 @@
   "The Taxonomies terms could not be read ({0}). Try again.": "تعذّرت قراءة مصطلحات التصنيفات ({0}). أعد المحاولة.",
   "Not listed? Add them on this page first (Add person).": "غير موجود في القائمة؟ أضفه أولًا من هذه الصفحة (إضافة شخص).",
   "Type a name to add an admin…": "اكتب اسمًا لإضافة مسؤول…",
-
   "New user…": "مستخدم جديد…",
   "New user": "مستخدم جديد",
   "Account for {0}": "حساب {0}",
@@ -296,5 +295,11 @@
   "Creating accounts needs a platform admin or an admin of this tenant on the identity service.": "إنشاء الحسابات يتطلب مسؤول المنصة أو مسؤول هذا المستأجر في خدمة الهوية.",
   "{0} is a member of this tenant already: use Add person and pick them.": "{0} عضو في هذا المستأجر بالفعل: استخدم «إضافة شخص» واختره.",
   "Link copied.": "تم نسخ الرابط.",
-  "Could not copy; select the link and copy it.": "تعذّر النسخ؛ حدّد الرابط وانسخه."
+  "Could not copy; select the link and copy it.": "تعذّر النسخ؛ حدّد الرابط وانسخه.",
+  "Positions of {0}": "مناصب {0}",
+  "Most permissions per position": "الحد الأقصى للصلاحيات لكل منصب",
+  "Between {0} and {1}. Positions that give more keep them until they are next saved.": "بين {0} و{1}. المناصب التي تمنح أكثر من ذلك تحتفظ بصلاحياتها حتى تُحفظ في المرة التالية.",
+  "The org's customer admins change these settings.": "يغيّر مسؤولو العميل في المؤسسة هذه الإعدادات.",
+  "Settings saved.": "تم حفظ الإعدادات.",
+  "{0} of at most {1} permissions": "{0} من {1} صلاحية كحد أقصى"
 }

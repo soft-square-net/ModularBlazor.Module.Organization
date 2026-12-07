@@ -103,6 +103,27 @@ public sealed class UpdateOrgHandler(IOrgAccess access, IOrgStore store, TimePro
     }
 }
 
+/// <summary>
+/// Replaces the org's settings (its customer admins and platform admins), such as the most permissions one position
+/// may give. Positions that give more keep them; the limit applies when one is next saved.
+/// </summary>
+public sealed record UpdateOrgSettingsCommand(Guid OrgId, UpdateOrgSettingsRequest Request) : ICommand<Result<OrgDto>>;
+
+public sealed class UpdateOrgSettingsHandler(IOrgAccess access, IOrgStore store, TimeProvider clock) : ICommandHandler<UpdateOrgSettingsCommand, Result<OrgDto>>
+{
+    public async ValueTask<Result<OrgDto>> Handle(UpdateOrgSettingsCommand command, CancellationToken ct)
+    {
+        var rights = await access.ForOrgAsync(command.OrgId, ct);
+        if (!rights.IsSuccess) return rights.Fail<OrgDto>();
+        if (!rights.Value.Administers) return Refusals.Forbidden<OrgDto>("change this org's settings");
+        var org = rights.Value.Org;
+        if (org.Version != command.Request.Version) return Result<OrgDto>.Conflict($"The org is at version {org.Version}; reload it and try again.");
+        org.ChangeSettings(OrgSettings.Create(command.Request.MaxPositionPermissions), clock.GetUtcNow());
+        await store.SaveAsync(ct);
+        return org.ToDto();
+    }
+}
+
 /// <summary>Replaces the org's customer admins (platform admins and the org's admins).</summary>
 public sealed record SetOrgAdminsCommand(Guid OrgId, SetOrgAdminsRequest Request) : ICommand<Result<OrgDto>>;
 

@@ -17,7 +17,11 @@ public sealed record OrgAdminDto(string Issuer, string Subject);
 
 /// <summary>An organization (a customer of the central service). Created with its root unit, of the root unit type.</summary>
 public sealed record OrgDto(
-    Guid Id, string Key, string NameEn, string NameAr, Guid RootUnitId, IReadOnlyList<OrgAdminDto> Admins, int Version, DateTimeOffset CreatedAt);
+    Guid Id, string Key, string NameEn, string NameAr, Guid RootUnitId, IReadOnlyList<OrgAdminDto> Admins, int Version, DateTimeOffset CreatedAt,
+    OrgSettingsDto Settings);
+
+/// <summary>An org's settings, which its customer admins change. <see cref="MaxPositionPermissions"/>: the most permissions one position may give.</summary>
+public sealed record OrgSettingsDto(int MaxPositionPermissions);
 
 /// <summary>
 /// A kind of unit in one org. <see cref="AllowedParents"/> are the keys of the types it may sit under (empty: a root
@@ -99,6 +103,9 @@ public sealed record FeedPage(IReadOnlyList<FeedEntryDto> Entries, long Next, bo
 public sealed record CreateOrgRequest(string Key, string NameEn, string NameAr, IReadOnlyList<OrgAdminDto>? Admins = null);
 
 public sealed record UpdateOrgRequest(int Version, string NameEn, string NameAr);
+
+/// <summary>Replaces an org's settings (customer admins). <see cref="Version"/> is the org's.</summary>
+public sealed record UpdateOrgSettingsRequest(int Version, int MaxPositionPermissions);
 
 public sealed record SetOrgAdminsRequest(IReadOnlyList<OrgAdminDto> Admins);
 
