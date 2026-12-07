@@ -71,6 +71,13 @@ public abstract class OrgPageBase : OrganizationPageBase
         }
     }
 
+    /// <summary>Shows <paramref name="org"/> as saved (after a change to the current org).</summary>
+    protected void ReplaceOrg(OrgDto org)
+    {
+        Org = org;
+        if (Orgs is not null) Orgs = [.. Orgs.Select(o => o.Id == org.Id ? org : o)];
+    }
+
     /// <summary>A page of this module for the current org.</summary>
     protected string Href(string page) => OrgLinks.Href(page, Org?.Id);
 }

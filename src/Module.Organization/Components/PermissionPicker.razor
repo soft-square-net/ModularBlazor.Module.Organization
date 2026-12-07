@@ -7,6 +7,10 @@
 *@
 
 <div class="og-permissions" role="group" aria-label="@L["Permissions"]">
+  @if (Max is { } max)
+  {
+    <p class="mud-input-helper-text @(Selected.Count > max ? "mud-input-error" : "")" role="status">@L["{0} of at most {1} permissions", Selected.Count, max]</p>
+  }
   @if (Selected.Count > 0)
   {
     <div class="mud-lookup-picker__chips" aria-label="@L["Selected permissions"]">
@@ -67,6 +71,8 @@
   [Parameter] public string? CatalogError { get; set; }
   [Parameter] public IReadOnlyList<string> Selected { get; set; } = [];
   [Parameter] public EventCallback<List<string>> SelectedChanged { get; set; }
+  /// <summary>The org's limit (its settings' most permissions per position); null: not shown.</summary>
+  [Parameter] public int? Max { get; set; }
 
   private string _typed = "";
   private string? _typedError;

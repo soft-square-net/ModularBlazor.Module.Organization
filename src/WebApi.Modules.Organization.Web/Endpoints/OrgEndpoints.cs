@@ -23,6 +23,10 @@ public static class OrgEndpoints
                 (await sender.Send(new UpdateOrgCommand(orgId, request), ct)).ToOkResult())
             .WithName("Organization_UpdateOrg");
 
+        orgs.MapPut("/{orgId:guid}/settings", async Task<Results<Ok<OrgDto>, ProblemHttpResult>> (Guid orgId, UpdateOrgSettingsRequest request, ISender sender, CancellationToken ct) =>
+                (await sender.Send(new UpdateOrgSettingsCommand(orgId, request), ct)).ToOkResult())
+            .WithName("Organization_UpdateOrgSettings").WithSummary("Replaces the org's settings, such as the most permissions one position may give (customer admins).");
+
         orgs.MapPut("/{orgId:guid}/admins", async Task<Results<Ok<OrgDto>, ProblemHttpResult>> (Guid orgId, SetOrgAdminsRequest request, ISender sender, CancellationToken ct) =>
                 (await sender.Send(new SetOrgAdminsCommand(orgId, request), ct)).ToOkResult())
             .WithName("Organization_SetOrgAdmins").WithSummary("Replaces the org's customer admins.");

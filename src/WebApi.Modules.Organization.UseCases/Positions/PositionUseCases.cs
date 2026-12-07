@@ -29,7 +29,8 @@ public sealed class CreatePositionHandler(IOrgAccess access, IReadRepository<Pos
         if (!rights.IsSuccess) return rights.Fail<PositionDto>();
         if (!rights.Value.Administers) return Refusals.Forbidden<PositionDto>("define positions");
 
-        var position = PositionDefinition.Create(command.OrgId, r.Key, r.NameEn, r.NameAr, r.Permissions, clock.GetUtcNow());
+        var position = PositionDefinition.Create(command.OrgId, r.Key, r.NameEn, r.NameAr, r.Permissions, clock.GetUtcNow(),
+            rights.Value.Org.Settings.MaxPositionPermissions);
         if (await positions.AnyAsync(new PositionByKeySpec(command.OrgId, position.Key), ct))
             return Result<PositionDto>.Conflict($"The org already has a position '{position.Key}'.");
         store.Add(position);
@@ -58,7 +59,7 @@ public sealed class UpdatePositionHandler(IOrgAccess access, IReadRepository<Pos
         if (position is null) return Result<PositionDto>.NotFound($"There is no position {command.PositionId}.");
         if (position.Version != r.Version) return Result<PositionDto>.Conflict($"The position is at version {position.Version}; reload and try again.");
 
-        position.Update(r.NameEn, r.NameAr, r.Permissions, clock.GetUtcNow());
+        position.Update(r.NameEn, r.NameAr, r.Permissions, clock.GetUtcNow(), rights.Value.Org.Settings.MaxPositionPermissions);
         feed.PositionChanged(position);
         await store.SaveAsync(ct);
         return position.ToDto();

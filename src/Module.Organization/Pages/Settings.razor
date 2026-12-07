@@ -4,7 +4,8 @@
 @*
   Where the central Organization service is (the Blazor host's setting Organization:BaseUrl; empty: the gateway's
   /api/organization), with a connection check, and the org's unit types (GET/POST .../unit-types): which type may sit
-  under which, and which types hold post categories (Section).
+  under which, and which types hold post categories (Section). Then the org's settings (PUT .../settings), which its
+  customer admins change: the most permissions one position may give.
 *@
 
 <PageHeader Title="@L["Organization settings"]" />
@@ -51,6 +52,31 @@
 
   @if (Org is not null)
   {
+    <section class="mud-paper mud-elevation-1 og-card" aria-labelledby="og-settings-positions">
+      <h2 id="og-settings-positions" class="mud-typography mud-typography-h6">@L["Positions of {0}", Name(Org.NameEn, Org.NameAr)]</h2>
+      <div class="og-grid">
+        <div class="mud-input-control">
+          <label class="mud-input-label" for="og-s-maxperm">@L["Most permissions per position"]</label>
+          <div class="mud-input-wrapper">
+            <input id="og-s-maxperm" type="number" class="mud-input-slot" dir="ltr" min="@MinMaxPermissions" max="@MaxMaxPermissions"
+                   @bind="_maxPermissions" disabled="@(!Rights.Administers || Busy)" />
+          </div>
+          <p class="mud-input-helper-text">@L["Between {0} and {1}. Positions that give more keep them until they are next saved.", MinMaxPermissions, MaxMaxPermissions]</p>
+        </div>
+      </div>
+      @if (Rights.Administers)
+      {
+        <div class="og-row-actions">
+          <button type="button" class="mud-button-root mud-button-filled mud-button-primary mud-button-small" @onclick="SaveSettingsAsync"
+                  disabled="@(Busy || _maxPermissions == (Org.Settings?.MaxPositionPermissions ?? DefaultMaxPermissions))">@L["Save"]</button>
+        </div>
+      }
+      else
+      {
+        <p class="mud-typography mud-typography-body2 og-muted">@L["The org's customer admins change these settings."]</p>
+      }
+    </section>
+
     <section class="mud-paper mud-elevation-1 og-card">
       <header class="og-card__head">
         <h2 class="mud-typography mud-typography-h6">@L["Unit types of {0}", Name(Org.NameEn, Org.NameAr)]</h2>
@@ -143,6 +169,12 @@
 
   protected override string PageKey => "settings";
 
+  // The bounds the central service enforces (OrgSettings); the API has the last word.
+  private const int DefaultMaxPermissions = 100;
+  private const int MinMaxPermissions = 1;
+  private const int MaxMaxPermissions = 500;
+  private int _maxPermissions = DefaultMaxPermissions;
+
   private IReadOnlyList<UnitTypeDto> _types = [];
   private TypeForm? _type;
   private string? _formError;
@@ -151,6 +183,7 @@
 
   protected override async Task LoadOrgAsync(OrgDto org)
   {
+    _maxPermissions = org.Settings?.MaxPositionPermissions ?? DefaultMaxPermissions;
     await RunAsync(async () => _types = [.. (await Api.ListUnitTypesAsync(org.Id)).OrderBy(t => t.Order).ThenBy(t => t.Key)], toast: false);
     await LoadRightsAsync(org);
   }
@@ -170,6 +203,23 @@
     {
       (_check, _checkOk) = (Describe(e), false);
     }
+  }
+
+  private async Task SaveSettingsAsync()
+  {
+    if (Org is not { } org) return;
+    if (_maxPermissions is < MinMaxPermissions or > MaxMaxPermissions)
+    {
+      Error = L["Between {0} and {1}. Positions that give more keep them until they are next saved.", MinMaxPermissions, MaxMaxPermissions];
+      return;
+    }
+    await RunAsync(async () =>
+    {
+      var saved = await Api.UpdateOrgSettingsAsync(org.Id, new UpdateOrgSettingsRequest { Version = org.Version, MaxPositionPermissions = _maxPermissions });
+      ReplaceOrg(saved);
+      _maxPermissions = saved.Settings?.MaxPositionPermissions ?? _maxPermissions;
+      await MudTail.ToastAsync(L["Settings saved."], "success");
+    });
   }
 
   private async Task SaveTypeAsync()

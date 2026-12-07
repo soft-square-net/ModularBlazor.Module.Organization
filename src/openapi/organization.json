@@ -134,6 +134,48 @@
         }
       }
     },
+    "/api/organization/orgs/{orgId}/settings": {
+      "put": {
+        "tags": [
+          "Orgs"
+        ],
+        "summary": "Replaces the org's settings, such as the most permissions one position may give (customer admins).",
+        "operationId": "Organization_UpdateOrgSettings",
+        "parameters": [
+          {
+            "name": "orgId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOrgSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/organization/orgs/{orgId}/admins": {
       "put": {
         "tags": [
@@ -2281,7 +2323,8 @@
           "rootUnitId",
           "admins",
           "version",
-          "createdAt"
+          "createdAt",
+          "settings"
         ],
         "type": "object",
         "properties": {
@@ -2315,6 +2358,21 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/OrgSettingsDto"
+          }
+        }
+      },
+      "OrgSettingsDto": {
+        "required": [
+          "maxPositionPermissions"
+        ],
+        "type": "object",
+        "properties": {
+          "maxPositionPermissions": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -2924,6 +2982,23 @@
           },
           "nameAr": {
             "type": "string"
+          }
+        }
+      },
+      "UpdateOrgSettingsRequest": {
+        "required": [
+          "version",
+          "maxPositionPermissions"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxPositionPermissions": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },

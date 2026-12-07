@@ -15,6 +15,7 @@ public sealed class Org : AggregateRoot<Guid>
     public string NameAr { get; private set; } = "";
     public Guid RootUnitId { get; private set; }
     public IReadOnlyList<OrgAdmin> Admins => _admins;
+    public OrgSettings Settings { get; private set; } = OrgSettings.Default;
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
 
@@ -38,6 +39,13 @@ public sealed class Org : AggregateRoot<Guid>
     public void SetAdmins(IEnumerable<(string Issuer, string Subject)> admins, DateTimeOffset now)
     {
         ReplaceAdmins(admins);
+        Touch(now);
+    }
+
+    /// <summary>Replaces the org's settings (customer admins).</summary>
+    public void ChangeSettings(OrgSettings settings, DateTimeOffset now)
+    {
+        Settings = settings;
         Touch(now);
     }
 

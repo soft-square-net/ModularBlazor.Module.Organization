@@ -52,7 +52,7 @@ public static partial class Rules
     }
 
     /// <summary>A list of short texts: trimmed, blanks dropped, duplicates dropped (ordinal), bounded.</summary>
-    public static List<string> List(IEnumerable<string>? items, string what, bool lowercase = false)
+    public static List<string> List(IEnumerable<string>? items, string what, bool lowercase = false, int maxItems = ListMaxItems)
     {
         var values = (items ?? [])
             .Select(i => i?.Trim() ?? "")
@@ -60,15 +60,18 @@ public static partial class Rules
             .Select(i => lowercase ? i.ToLowerInvariant() : i)
             .Distinct(StringComparer.Ordinal)
             .ToList();
-        if (values.Count > ListMaxItems) throw new DomainException($"{what}: at most {ListMaxItems} items.");
+        if (values.Count > maxItems) throw new DomainException($"{what}: at most {maxItems} items.");
         if (values.Any(v => v.Length > ItemMaxLength)) throw new DomainException($"{what}: each item is at most {ItemMaxLength} characters.");
         return values;
     }
 
-    /// <summary>A permission name from the platform's catalog: lowercase words separated by dots (<c>shifts.manage</c>).</summary>
-    public static List<string> Permissions(IEnumerable<string>? permissions)
+    /// <summary>
+    /// Permission names from the platform's catalog: lowercase words separated by dots (<c>shifts.manage</c>), at most
+    /// <paramref name="maxItems"/> (the org's <see cref="OrgAggregate.OrgSettings.MaxPositionPermissions"/>).
+    /// </summary>
+    public static List<string> Permissions(IEnumerable<string>? permissions, int maxItems)
     {
-        var values = List(permissions, "Permissions");
+        var values = List(permissions, "Permissions", maxItems: maxItems);
         var bad = values.FirstOrDefault(p => !PermissionText().IsMatch(p));
         if (bad is not null) throw new DomainException($"'{bad}' is not a permission name (lowercase words separated by dots, e.g. shifts.manage).");
         return values;
