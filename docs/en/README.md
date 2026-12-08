@@ -28,6 +28,7 @@ Deployment A (central)                         Deployment B (a connector)
 | [Tenant links](links.md) | the links skeleton between sibling tenants |
 | [New user](new-user.md) | People → New user…: an account in the identity service, the person, and a set-password link |
 | [User picker](user-picker.md) | the `picker:user` dialog, who gets it, what it shows, its routes and the `organization.people` lookup |
+| [Lookups](lookups.md) | `organization.units`, `organization.unit-paths`, `organization.positions` and `organization.people`: keys, trees, scoping |
 | [Troubleshooting](troubleshooting.md) | symptoms, causes and fixes, including two known gaps of this preview |
 
 The repo's [README](../../README.md) covers the API, building, the playground and the release steps.

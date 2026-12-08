@@ -326,6 +326,81 @@ public sealed class ConnectorFlows : IDisposable
     }
 
     [Fact]
+    public void TheLookupsActivateAndEveryFilterIsPickedFromALookup()
+    {
+        var lookups = new LookupHarness(new OrganizationLookups(), OrganizationPermissions.All.Select(p => p.Name));
+
+        lookups.Names.ShouldBe([OrganizationLookups.People, OrganizationLookups.Units, OrganizationLookups.UnitPathsName, OrganizationLookups.Positions], ignoreOrder: true);
+        var people = lookups.Get<PeopleLookupRow>(OrganizationLookups.People);
+        people.Filters.Select(f => (f.Property, f.ValueLookup)).ShouldBe([
+            (nameof(PeopleLookupRow.Unit), "organization.units"),
+            (nameof(PeopleLookupRow.UnitTree), "organization.unit-paths"),
+            (nameof(PeopleLookupRow.Position), "organization.positions")]);
+        var units = lookups.Get<UnitLookupRow>(OrganizationLookups.Units);
+        (units.ParentKind, units.Parent!.Name, units.RequiredPermission).ShouldBe(("tree", nameof(UnitLookupRow.ParentId), OrganizationPermissions.Read));
+        units.TextFor("ar").ShouldNotBeNull();
+        lookups.Get<UnitLookupRow>(OrganizationLookups.UnitPathsName).Parent!.Name.ShouldBe(nameof(UnitLookupRow.ParentPath));
+        var positions = lookups.Get<PositionReplica>(OrganizationLookups.Positions);
+        (positions.RequiredPermission, positions.TextFor("ar") is not null).ShouldBe((OrganizationPermissions.Read, true));
+    }
+
+    [Fact]
+    public async Task TheUnitLookupIsATreeOfTheUnitsTheCallerMayRead()
+    {
+        var t = await BuildAsync();
+        var tennis = await _central.Run<UpdateUnitHandler, Result<OrgUnitDto>>(Db.PlatformAdmin,
+            h => h.Handle(new UpdateUnitCommand(t.Org.Id, t.Tennis.Id, new UpdateUnitRequest(t.Tennis.Version, "Tennis", "تنس", null, null, ["c3"])), Ct));
+        tennis.IsSuccess.ShouldBeTrue(string.Join("; ", tennis.Errors));
+        await _replica.SyncAsync(t.Binding, Ct);
+        var lookups = new LookupHarness(new OrganizationLookups(), OrganizationPermissions.All.Select(p => p.Name));
+        var units = lookups.Get<UnitLookupRow>(OrganizationLookups.Units);
+        var paths = lookups.Get<UnitLookupRow>(OrganizationLookups.UnitPathsName);
+        var access = Substitute.For<IAccessScopes>();
+        await using var db = _replica.NewContext();
+        var services = new ServiceCollection().AddSingleton(db).AddSingleton(access).BuildServiceProvider();
+        string Id(OrgUnitDto u) => u.Id.ToString();
+
+        // Tenant-wide: the tenant's root unit is the only root (not the org's root, not another tenant's unit).
+        access.ScopesAsync(OrganizationPermissions.Read, Arg.Any<CancellationToken>()).Returns([AccessScope.Tenant]);
+        (await units.LevelAsync(services, null)).ShouldBe([(Id(t.News), "News", true)]);
+        (await units.LevelAsync(services, Id(t.News))).ShouldBe([(Id(t.Sports), "Sports", true)]);
+        (await units.LevelAsync(services, Id(t.Sports))).ShouldBe([(Id(t.Football), "Football", false), (Id(t.Tennis), "Tennis", false)]);
+        (await units.LevelAsync(services, Id(t.Sports), "ar")).Select(r => r.Text).ShouldBe(["Football", "تنس"]);
+
+        // The same tree keyed by path, for a startsWith filter on a path.
+        (await paths.LevelAsync(services, null)).Select(r => r.Key).ShouldBe([t.News.Path]);
+        (await paths.LevelAsync(services, t.News.Path)).Select(r => (r.Key, r.HasChildren)).ShouldBe([(UnitPaths.Child(t.News.Path, t.Sports.Id), true)]);
+
+        // Keys resolve; a unit outside the tenant, or one that is gone, does not.
+        (await units.ResolveAsync(services, [Id(t.Football), Id(t.Sport), Guid.NewGuid().ToString()])).Select(r => r.Key).ShouldBe([Id(t.Football)]);
+
+        // A reader of Sports only: Sports is the root, News is hidden, and keys outside Sports do not resolve.
+        access.ScopesAsync(OrganizationPermissions.Read, Arg.Any<CancellationToken>()).Returns([UnitScopes.Of(t.Sports.Id)]);
+        (await units.LevelAsync(services, null)).ShouldBe([(Id(t.Sports), "Sports", true)]);
+        (await units.LevelAsync(services, Id(t.Sports))).Select(r => r.Key).ShouldBe([Id(t.Football), Id(t.Tennis)]);
+        (await units.ResolveAsync(services, [Id(t.News), Id(t.Tennis)])).Select(r => r.Key).ShouldBe([Id(t.Tennis)]);
+        (await paths.LevelAsync(services, null)).Select(r => r.Key).ShouldBe([UnitPaths.Child(t.News.Path, t.Sports.Id)]);
+
+        // No read grant here: nothing.
+        access.ScopesAsync(OrganizationPermissions.Read, Arg.Any<CancellationToken>()).Returns([UnitScopes.Of(t.Sport.Id)]);
+        (await units.LevelAsync(services, null)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task ThePositionLookupResolvesPositionKeysInBothLanguages()
+    {
+        var t = await BuildAsync();
+        await _replica.SyncAsync(t.Binding, Ct);
+        var positions = new LookupHarness(new OrganizationLookups(), OrganizationPermissions.All.Select(p => p.Name))
+            .Get<PositionReplica>(OrganizationLookups.Positions);
+        await using var db = _replica.NewContext();
+        var services = new ServiceCollection().AddSingleton(db).BuildServiceProvider();
+
+        (await positions.ResolveAsync(services, [PositionDefinition.ManagerKey, "gone"])).Select(r => r.Text).ShouldBe([t.Manager.NameEn]);
+        (await positions.ResolveAsync(services, [PositionDefinition.ManagerKey], "ar")).Select(r => r.Text).ShouldBe(["مدير"]);
+    }
+
+    [Fact]
     public async Task ARemovedMemberIsNoLongerAMemberAfterTheSyncAndTheModuleSaysWhoChanged()
     {
         var t = await BuildAsync();

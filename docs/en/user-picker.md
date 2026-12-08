@@ -57,8 +57,9 @@ more are dropped, as in the host's picker.
 
 The lookup `organization.people` (key = user id, text = display name) lists the same people for any lookup picker, with
 the columns `unitName`, `unitNameAr`, `position`, `positionName`, `positionNameAr` of each person's primary membership
-(else the oldest current one). Its filters are `unit` (eq), `unitTree` (startsWith a unit's `path` from
-`GET local/units`: that unit and the units below it) and `position` (eq); they apply to that one membership, so a
+(else the oldest current one). Its filters are `unit` (eq, picked from `organization.units`), `unitTree`
+(startsWith a unit's path, picked from `organization.unit-paths`: that unit and the units below it) and `position`
+(eq, picked from `organization.positions`); see [Lookups](lookups.md); they apply to that one membership, so a
 person found in a second unit only is not matched by it. It needs `org.read` and lists only the units the caller may
 read. It has **no email addresses and no status**: use the dialog (or the platform's member search) for those.
 

@@ -33,6 +33,7 @@ Deployment A (central)                         Deployment B (a connector)
 | [روابط المستأجرين](links.md) | الهيكل الأولي للروابط بين المستأجرين الأشقاء |
 | [مستخدم جديد](new-user.md) | الأشخاص ← مستخدم جديد…: حساب في خدمة الهوية، والشخص، ورابط لتعيين كلمة المرور |
 | [أداة اختيار المستخدمين](user-picker.md) | نافذة `picker:user`، ومن يحصل عليها، وما تعرضه، ومساراتها، والـ lookup `organization.people` |
+| [الـ Lookups](lookups.md) | `organization.units` و`organization.unit-paths` و`organization.positions` و`organization.people`: المفاتيح والأشجار والنطاق |
 | [حل المشكلات](troubleshooting.md) | الأعراض وأسبابها وحلولها، ومنها ثغرتان معروفتان في هذا الإصدار التجريبي |
 
 يشرح [README](../../README.md) في المستودع الواجهة البرمجية والبناء وبيئة التجربة (playground) وخطوات الإصدار.
