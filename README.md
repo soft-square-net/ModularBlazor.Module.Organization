@@ -170,6 +170,14 @@ Every deployment runs it; it is active once `Organization:CentralUrl` names the 
 | `POST /local/people/search` | the user picker's list: people with a current membership, once each, by name, unit (and sub-units) and position; only the units the caller may read (`org.read`); member status and email address from the platform's member search |
 | `GET /local/people/positions` | the org's positions, for the picker's position filter (`org.read` somewhere) |
 | `GET /lookups/people` | the lookup `organization.people` (see "User picker") |
+| `GET /lookups/units`, `/lookups/unit-paths`, `/lookups/positions` | the lookups `organization.units`, `organization.unit-paths` and `organization.positions` (see "Lookups") |
+
+- **Lookups.** Four Platform lookups, all with `org.read`, from the tenant's replica:
+  `organization.units` (key = unit id, a tree by parent), `organization.unit-paths` (the same tree, key = the unit's
+  path, for "Unit and sub-units" filters), `organization.positions` (key = position key) and `organization.people`.
+  Texts are in English and Arabic. A caller sees only the units they may read and the units below them. The people
+  lookup's filters are picked from the other three. Details: [docs/en/lookups.md](docs/en/lookups.md)
+  ([العربية](docs/ar/lookups.md)).
 
 ## Building
 
@@ -256,6 +264,9 @@ publishes the packages to the soft-square-net GitHub Packages feed. A tag that d
   the platform's member search. See [docs/en/user-picker.md](docs/en/user-picker.md).
 - **Unit items in "My work".** An item assigned to a unit is listed for the unit's current, direct members
   (`IUnitMembershipSource`, see "My work" above).
+- **Lookups.** `organization.units` (a tree), `organization.unit-paths` and `organization.positions`, with English
+  and Arabic texts and the people lookup's unit scoping. The filters of `organization.people` are now picked from them.
+  See [docs/en/lookups.md](docs/en/lookups.md).
 - No database migration since 1.0.0-preview.2.
 
 ### 1.0.0-preview.2
