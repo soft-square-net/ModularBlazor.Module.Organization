@@ -1176,7 +1176,7 @@
         "tags": [
           "Feed and links"
         ],
-        "summary": "The org's links between sibling tenants (skeleton: states only).",
+        "summary": "The org's links between sibling tenants and what each allows (capabilities and settings).",
         "operationId": "Organization_ListLinks",
         "parameters": [
           {
@@ -1199,6 +1199,230 @@
                   "items": {
                     "$ref": "#/components/schemas/TenantLinkDto"
                   }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Feed and links"
+        ],
+        "summary": "Asks for a link from a unit of one tenant to a unit of another, with the capabilities wanted.",
+        "operationId": "Organization_RequestLink",
+        "parameters": [
+          {
+            "name": "orgId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantLinkDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/organization/orgs/{orgId}/links/{linkId}/accept": {
+      "post": {
+        "tags": [
+          "Feed and links"
+        ],
+        "summary": "The to side accepts a requested link, optionally with fewer capabilities.",
+        "operationId": "Organization_AcceptLink",
+        "parameters": [
+          {
+            "name": "orgId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "linkId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantLinkDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/organization/orgs/{orgId}/links/{linkId}/decline": {
+      "post": {
+        "tags": [
+          "Feed and links"
+        ],
+        "summary": "The to side declines a requested link.",
+        "operationId": "Organization_DeclineLink",
+        "parameters": [
+          {
+            "name": "orgId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "linkId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantLinkDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/organization/orgs/{orgId}/links/{linkId}/revoke": {
+      "post": {
+        "tags": [
+          "Feed and links"
+        ],
+        "summary": "Revokes an active link (either side): what it allowed stops at once.",
+        "operationId": "Organization_RevokeLink",
+        "parameters": [
+          {
+            "name": "orgId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "linkId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantLinkDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/organization/orgs/{orgId}/links/{linkId}": {
+      "put": {
+        "tags": [
+          "Feed and links"
+        ],
+        "summary": "Changes the capabilities and settings of a requested or active link (the to side).",
+        "operationId": "Organization_UpdateLink",
+        "parameters": [
+          {
+            "name": "orgId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "linkId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantLinkDto"
                 }
               }
             }
@@ -1489,10 +1713,58 @@
           }
         }
       }
+    },
+    "/api/organization/local/links": {
+      "get": {
+        "tags": [
+          "Local links"
+        ],
+        "summary": "The links that name this tenant, with their state, capabilities and settings (from the replica).",
+        "operationId": "Organization_ListLocalLinks",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TenantLinkDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AcceptLinkRequest": {
+        "type": "object",
+        "properties": {
+          "capabilities": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "settings": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LinkSettings"
+              }
+            ]
+          }
+        }
+      },
       "CreateMembershipRequest": {
         "required": [
           "personId",
@@ -2084,6 +2356,24 @@
         }
       },
       "JsonElement": { },
+      "LinkSettings": {
+        "type": "object",
+        "properties": {
+          "defaultVisibility": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "collectionQuotaBytes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          }
+        }
+      },
       "LocalPeoplePage": {
         "required": [
           "items",
@@ -2560,6 +2850,40 @@
           }
         }
       },
+      "RequestLinkRequest": {
+        "required": [
+          "fromUnitId",
+          "toUnitId",
+          "capabilities"
+        ],
+        "type": "object",
+        "properties": {
+          "fromUnitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "toUnitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "settings": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LinkSettings"
+              }
+            ]
+          }
+        }
+      },
       "SeedReportRequest": {
         "required": [
           "version",
@@ -2725,6 +3049,32 @@
             "format": "date-time"
           },
           "decidedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "capabilities": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "settings": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LinkSettings"
+              }
+            ]
+          },
+          "revokedAt": {
             "type": [
               "null",
               "string"
@@ -2930,6 +3280,30 @@
           "order": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "UpdateLinkRequest": {
+        "required": [
+          "capabilities"
+        ],
+        "type": "object",
+        "properties": {
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "settings": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LinkSettings"
+              }
+            ]
           }
         }
       },
@@ -3215,6 +3589,9 @@
     },
     {
       "name": "Local people"
+    },
+    {
+      "name": "Local links"
     }
   ]
 }

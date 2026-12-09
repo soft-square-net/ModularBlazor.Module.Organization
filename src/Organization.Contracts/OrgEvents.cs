@@ -77,4 +77,6 @@ public sealed record TenantSeedChanged(
 
 /// <summary>Data of <see cref="OrgEvents.TenantLinkChanged"/>.</summary>
 public sealed record TenantLinkChanged(
-    Guid LinkId, Guid OrgId, string FromSeedId, Guid FromUnitId, string ToSeedId, Guid ToUnitId, TenantLinkState State);
+    Guid LinkId, Guid OrgId, string FromSeedId, Guid FromUnitId, string ToSeedId, Guid ToUnitId, TenantLinkState State,
+    IReadOnlyList<string>? Capabilities = null, LinkSettings? Settings = null,
+    DateTimeOffset? RequestedAt = null, DateTimeOffset? DecidedAt = null, DateTimeOffset? RevokedAt = null);

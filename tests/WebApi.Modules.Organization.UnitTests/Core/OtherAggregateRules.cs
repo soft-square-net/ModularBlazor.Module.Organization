@@ -168,4 +168,64 @@ public class OtherAggregateRules
         declined.State.ShouldBe(TenantLinkState.Declined);
         Should.Throw<DomainException>(() => TenantLink.Request(_tree.OrgId, "seed-a", Guid.NewGuid(), "seed-a", Guid.NewGuid(), Now));
     }
+
+    [Fact]
+    public void ALinkCarriesItsCapabilitiesAndSettings()
+    {
+        var link = TenantLink.Request(_tree.OrgId, "seed-a", Guid.NewGuid(), "seed-b", Guid.NewGuid(), Now,
+            [LinkCapabilities.ArchiveRead, LinkCapabilities.ArchiveDeposit, LinkCapabilities.ArchiveRead], new LinkSettings(LinkVisibility.Organization, 5_000));
+
+        link.Capabilities.ShouldBe([LinkCapabilities.ArchiveRead, LinkCapabilities.ArchiveDeposit]);
+        (link.DefaultVisibility, link.CollectionQuotaBytes).ShouldBe((LinkVisibility.Organization, 5_000L));
+        link.Allows(LinkCapabilities.ArchiveRead).ShouldBeFalse(); // only an Active link allows anything
+
+        link.Accept(Now);
+        link.Allows(LinkCapabilities.ArchiveRead).ShouldBeTrue();
+        link.Allows(LinkCapabilities.ArchiveDeposit).ShouldBeTrue();
+
+        link.Revoke(Now);
+        link.Allows(LinkCapabilities.ArchiveRead).ShouldBeFalse();
+        link.Capabilities.Count.ShouldBe(2); // revoking never erases what it was
+    }
+
+    [Fact]
+    public void ALinkRefusesUnknownCapabilitiesVisibilitiesAndNegativeQuotas()
+    {
+        Should.Throw<DomainException>(() => TenantLink.Request(_tree.OrgId, "a", Guid.NewGuid(), "b", Guid.NewGuid(), Now, ["archive.delete"]));
+        Should.Throw<DomainException>(() => TenantLink.Request(_tree.OrgId, "a", Guid.NewGuid(), "b", Guid.NewGuid(), Now, [LinkCapabilities.ArchiveRead], new LinkSettings("everyone")));
+        Should.Throw<DomainException>(() => TenantLink.Request(_tree.OrgId, "a", Guid.NewGuid(), "b", Guid.NewGuid(), Now, [LinkCapabilities.ArchiveRead], new LinkSettings(null, -1)));
+
+        var plain = TenantLink.Request(_tree.OrgId, "a", Guid.NewGuid(), "b", Guid.NewGuid(), Now);
+        plain.Capabilities.ShouldBeEmpty(); // a link without capabilities is still the old skeleton
+        plain.DefaultVisibility.ShouldBeNull();
+    }
+
+    [Fact]
+    public void AcceptingMayNarrowTheCapabilitiesButNeverWidenThem()
+    {
+        var link = TenantLink.Request(_tree.OrgId, "a", Guid.NewGuid(), "b", Guid.NewGuid(), Now,
+            [LinkCapabilities.ArchiveRead], new LinkSettings(LinkVisibility.Publications, 10));
+
+        Should.Throw<DomainException>(() => link.Accept(Now, [LinkCapabilities.ArchiveRead, LinkCapabilities.ArchiveDeposit]));
+        link.State.ShouldBe(TenantLinkState.Requested);
+
+        link.Accept(Now, []);
+        link.State.ShouldBe(TenantLinkState.Active);
+        link.Capabilities.ShouldBeEmpty();
+        link.DefaultVisibility.ShouldBe(LinkVisibility.Publications); // settings stay as asked when the accepter gives none
+    }
+
+    [Fact]
+    public void AnActiveLinkCanBeChangedButARevokedOneCannot()
+    {
+        var link = TenantLink.Request(_tree.OrgId, "a", Guid.NewGuid(), "b", Guid.NewGuid(), Now, [LinkCapabilities.ArchiveRead]);
+        link.Accept(Now);
+
+        link.Change([LinkCapabilities.ArchiveRead, LinkCapabilities.ArchiveDeposit], new LinkSettings(LinkVisibility.Owner, null));
+        link.Capabilities.Count.ShouldBe(2);
+        link.DefaultVisibility.ShouldBe(LinkVisibility.Owner);
+
+        link.Revoke(Now);
+        Should.Throw<DomainException>(() => link.Change([], null));
+    }
 }

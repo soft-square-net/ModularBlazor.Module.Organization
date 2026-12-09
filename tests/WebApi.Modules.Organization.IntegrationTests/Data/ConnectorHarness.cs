@@ -149,6 +149,11 @@ public sealed class CentralThroughUseCases(OrganizationDatabase central) : IOrga
     public Task<TenantSeedDto> CreateSeedAsync(Guid orgId, CreateSeedRequest request, CancellationToken ct = default) => throw new NotSupportedException();
     public Task<TenantSeedDto> UpdateSeedAsync(Guid orgId, string seedId, UpdateSeedRequest request, CancellationToken ct = default) => throw new NotSupportedException();
     public Task<IReadOnlyList<TenantLinkDto>> ListLinksAsync(Guid orgId, CancellationToken ct = default) => throw new NotSupportedException();
+    public Task<TenantLinkDto> RequestLinkAsync(Guid orgId, RequestLinkRequest request, CancellationToken ct = default) => throw new NotSupportedException();
+    public Task<TenantLinkDto> AcceptLinkAsync(Guid orgId, Guid linkId, AcceptLinkRequest request, CancellationToken ct = default) => throw new NotSupportedException();
+    public Task<TenantLinkDto> DeclineLinkAsync(Guid orgId, Guid linkId, CancellationToken ct = default) => throw new NotSupportedException();
+    public Task<TenantLinkDto> RevokeLinkAsync(Guid orgId, Guid linkId, CancellationToken ct = default) => throw new NotSupportedException();
+    public Task<TenantLinkDto> UpdateLinkAsync(Guid orgId, Guid linkId, UpdateLinkRequest request, CancellationToken ct = default) => throw new NotSupportedException();
 }
 
 /// <summary>The platform's grant store for one tenant, in memory.</summary>

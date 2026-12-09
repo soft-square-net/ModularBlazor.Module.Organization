@@ -43,7 +43,8 @@ public static class Mapping
             [.. s.History.Select(h => new SeedStatusEntryDto(h.At, h.Version, h.Status, h.Reason, Placement(h.ActualDatabaseServer, h.ActualDatabaseName)))]);
 
     public static TenantLinkDto ToDto(this TenantLink l) =>
-        new(l.Id, l.OrgId, l.FromSeedId, l.FromUnitId, l.ToSeedId, l.ToUnitId, l.State, l.RequestedAt, l.DecidedAt);
+        new(l.Id, l.OrgId, l.FromSeedId, l.FromUnitId, l.ToSeedId, l.ToUnitId, l.State, l.RequestedAt, l.DecidedAt,
+            [.. l.Capabilities], new LinkSettings(l.DefaultVisibility, l.CollectionQuotaBytes), l.RevokedAt);
 
     public static FeedEntryDto ToDto(this FeedEntry e) => new(e.Id, e.OrgId, e.Type, e.Subject, e.UnitPath, e.OccurredAt, OrgFeed.Parse(e.Data));
 
@@ -85,4 +86,10 @@ public static class FeedEvents
         feed.Append(s.OrgId, OrgEvents.TenantSeedChanged,
             new TenantSeedChanged(s.Id, s.OrgId, s.RootUnitId, s.Version, s.DeploymentId, s.TenantId, s.Status, s.ReportedVersion),
             OrgEvents.SeedSubject(s.Id), rootUnitPath);
+
+    public static void LinkChanged(this OrgFeed feed, TenantLink l) =>
+        feed.Append(l.OrgId, OrgEvents.TenantLinkChanged,
+            new TenantLinkChanged(l.Id, l.OrgId, l.FromSeedId, l.FromUnitId, l.ToSeedId, l.ToUnitId, l.State, [.. l.Capabilities],
+                new LinkSettings(l.DefaultVisibility, l.CollectionQuotaBytes), l.RequestedAt, l.DecidedAt, l.RevokedAt),
+            OrgEvents.LinkSubject(l.Id));
 }

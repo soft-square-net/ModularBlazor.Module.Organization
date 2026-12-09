@@ -381,8 +381,19 @@ namespace soft.square.net.WebApi.Modules.Organization.Infrastructure.Data.Migrat
                     b.Property<Guid>("Id")
                         .HasColumnType("char(36)");
 
+                    b.Property<string>("Capabilities")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<long?>("CollectionQuotaBytes")
+                        .HasColumnType("bigint");
+
                     b.Property<DateTime?>("DecidedAt")
                         .HasColumnType("datetime(6)");
+
+                    b.Property<string>("DefaultVisibility")
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
 
                     b.Property<string>("FromSeedId")
                         .IsRequired()

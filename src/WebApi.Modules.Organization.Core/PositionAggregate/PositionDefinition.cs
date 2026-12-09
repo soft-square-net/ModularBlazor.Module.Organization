@@ -44,7 +44,7 @@ public sealed class PositionDefinition : AggregateRoot<Guid>
     public bool Gives(string permission) => _permissions.Contains(permission, StringComparer.Ordinal);
 
     /// <summary>
-    /// The positions of a new org: Unit admin (manages the units, members and seeds of its subtree; a seed's admins
+    /// The positions of a new org: Unit admin (manages the units, members, seeds and links of its subtree; a seed's admins
     /// get it on the seed's root unit) and Manager (manages the subtree's units and shifts). Both read the org
     /// (<see cref="OrgPermissions.Read"/>); the connector adds it to every position's grants anyway, for the orgs
     /// created before it was a default.
@@ -52,7 +52,7 @@ public sealed class PositionDefinition : AggregateRoot<Guid>
     public static IReadOnlyList<PositionDefinition> Defaults(Guid orgId, DateTimeOffset now) =>
     [
         Create(orgId, UnitAdminKey, "Unit admin", "مسؤول الوحدة",
-            [OrgPermissions.Read, OrgPermissions.UnitsManage, OrgPermissions.MembersManage, OrgPermissions.SeedsManage], now),
+            [OrgPermissions.Read, OrgPermissions.UnitsManage, OrgPermissions.MembersManage, OrgPermissions.SeedsManage, OrgPermissions.LinksManage], now),
         Create(orgId, ManagerKey, "Manager", "مدير", [OrgPermissions.Read, OrgPermissions.UnitsManage, "shifts.manage"], now)
     ];
 

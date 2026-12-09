@@ -85,7 +85,8 @@ Callers with a tenant the central deployment knows, or with none, are authorized
 | `GET/POST /orgs/{orgId}/seeds`, `PUT .../seeds/{seedId}` | tenant seeds: a unit that gets its own tenant in a deployment; each edit is a new version |
 | `GET /seeds?deployment=`, `POST /seeds/{seedId}/reports` | a deployment's seeds and its connector's status reports (per version, with history) |
 | `GET /orgs/{orgId}/events?after=&take=` | the org's `org.*` v1 event feed, written in the same save as each change |
-| `GET /orgs/{orgId}/links` | tenant links (skeleton) |
+| `GET /orgs/{orgId}/links` | tenant links with their capabilities and settings |
+| `POST /orgs/{orgId}/links`, `POST .../links/{id}/accept`, `.../decline`, `.../revoke`, `PUT .../links/{id}` | request, accept (maybe narrowed), decline, revoke and change a link (`org.links.manage`) |
 
 Every write takes the item's `version` and answers 409 if it changed since. Other modules use the
 `Organization.Contracts` package: its `UnitScopes.For(path)` gives the `unit:{id}` scope of every unit on a path.
@@ -256,7 +257,17 @@ publishes the packages to the soft-square-net GitHub Packages feed. A tag that d
 
 ### 1.0.0-preview.3 (not released yet)
 
-- **Platform 1.0.0-preview.15.** Built with its Module SDK and packages, and needs preview.15 hosts (the user picker
+- **Tenant link capabilities** (Archiving Central A4). A link now carries `capabilities` (`archive.deposit`, `archive.read`)
+  and settings (`defaultVisibility`, `collectionQuotaBytes`), and can be requested, accepted (with fewer capabilities),
+  declined, changed and revoked through the API and the **Tenant links** page, with the new permission
+  `org.links.manage` (included in the Unit admin position of new orgs; grant it to existing positions yourself). The
+  `org.tenant-link-changed.v1` event and the replica carry the capabilities, settings and times; other modules read
+  them with `IUnitDirectory.LinksAsync()` / `GET local/links` and `TenantLinkDto.Allows(...)`. Contracts: new
+  `LinkCapabilities`, `LinkVisibility`, `LinkSettings`; `IOrganizationClient` gained five link methods and `IUnitDirectory`
+  gained `LinksAsync` (implement it if you fake the interface). See [docs/en/links.md](docs/en/links.md).
+- **Database migration `LinkCapabilities`** on the central database (`tenant_links`: capabilities, default visibility,
+  quota) and on the replica (`replica_links`: the same, plus the request, decision and revoke times), for every engine.
+- **Platform 1.0.0-preview.33.** Built with its Module SDK and packages, and needs preview.33 hosts (the user picker
   contract: `picker:user`, `UserField`, the member search, dialog permissions).
 - **User picker.** The dialog `Module.Organization/pick-person` (`picker:user`, `org.read`), the routes
   `local/people/search` and `local/people/positions`, and the lookup `organization.people`. The Organizations page picks
@@ -267,7 +278,6 @@ publishes the packages to the soft-square-net GitHub Packages feed. A tag that d
 - **Lookups.** `organization.units` (a tree), `organization.unit-paths` and `organization.positions`, with English
   and Arabic texts and the people lookup's unit scoping. The filters of `organization.people` are now picked from them.
   See [docs/en/lookups.md](docs/en/lookups.md).
-- No database migration since 1.0.0-preview.2.
 
 ### 1.0.0-preview.2
 

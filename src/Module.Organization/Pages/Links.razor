@@ -2,9 +2,10 @@
 @inherits OrgPageBase
 
 @*
-  Links between the org's sibling tenants (GET .../links): the TenantLink skeleton, read-only. A link is Requested,
-  then Active or Declined; an Active one can be Revoked. Changing a link's state, and what a link lets a tenant do,
-  come later; the states and where each may go next are shown so the flow is clear.
+  Links between the org's sibling tenants: a unit of one tenant (From) asks to work with a unit of another (To). The To
+  side accepts (with the same or fewer capabilities) or declines; either side can revoke an Active link. What a link
+  allows is its capabilities (deposit into / read from the archive) and its settings (the default visibility and a
+  collection quota). Needs org.links.manage on the unit (customer admins always may); the API checks every call.
 *@
 
 <PageHeader Title="@L["Tenant links"]" />
@@ -24,9 +25,13 @@
   else
   {
     <header class="og-header">
-      <p class="mud-typography mud-typography-body1 og-muted">@L["Links let one tenant of the organization work with another. For now they show their state only."]</p>
+      <p class="mud-typography mud-typography-body1 og-muted">@L["Links let one tenant of the organization work with another. The tenant that asks is From; the tenant that is asked is To and decides."]</p>
       <div class="og-actions">
         <button type="button" class="mud-button-root mud-button-outlined mud-button-primary mud-button-medium" @onclick="ReloadAsync" disabled="@Busy">@L["Refresh"]</button>
+        @if (Rights.CanSomewhere(OrgPermissionNames.LinksManage))
+        {
+          <button type="button" class="mud-button-root mud-button-filled mud-button-primary mud-button-medium" @onclick="OpenRequest" disabled="@Busy">@L["Request a link"]</button>
+        }
       </div>
     </header>
 
@@ -61,7 +66,7 @@
         <div class="og-table-wrap">
           <table class="og-table">
             <thead>
-              <tr><th>@L["From"]</th><th>@L["To"]</th><th>@L["State"]</th><th>@L["Requested"]</th><th>@L["Decided"]</th></tr>
+              <tr><th>@L["From"]</th><th>@L["To"]</th><th>@L["State"]</th><th>@L["Allows"]</th><th>@L["Settings"]</th><th>@L["Requested"]</th><th>@L["Decided"]</th><th></th></tr>
             </thead>
             <tbody>
               @foreach (var link in _links)
@@ -70,8 +75,40 @@
                   <td>@UnitName(link.FromUnitId) <span class="og-muted mud-typography-caption" dir="ltr">@link.FromSeedId</span></td>
                   <td>@UnitName(link.ToUnitId) <span class="og-muted mud-typography-caption" dir="ltr">@link.ToSeedId</span></td>
                   <td><Chip Tone="@LinkView.Tone(link.State)">@L[LinkView.Text(link.State)]</Chip></td>
+                  <td>
+                    @if ((link.Capabilities ?? []).Count == 0)
+                    {
+                      <span class="og-muted">—</span>
+                    }
+                    @foreach (var capability in link.Capabilities ?? [])
+                    {
+                      <Chip Tone="@(link.State == TenantLinkState.Active ? "success" : "info")">@L[LinkView.CapabilityText(capability)]</Chip>
+                    }
+                  </td>
+                  <td class="mud-typography-caption">
+                    @L[LinkView.VisibilityText(link.Settings?.DefaultVisibility)]
+                    @if (link.Settings?.CollectionQuotaBytes is > 0)
+                    {
+                      <span> · @L["{0} GB", LinkView.QuotaGb(link.Settings.CollectionQuotaBytes)]</span>
+                    }
+                  </td>
                   <td>@When(link.RequestedAt)</td>
                   <td>@(link.DecidedAt is null ? "—" : When(link.DecidedAt))</td>
+                  <td class="og-row-actions">
+                    @if (CanDecide(link))
+                    {
+                      <button type="button" class="mud-button-root mud-button-text mud-button-primary mud-button-small" @onclick="() => OpenAccept(link)" disabled="@Busy">@L["Accept"]</button>
+                      <button type="button" class="mud-button-root mud-button-text mud-button-error mud-button-small" @onclick="() => DeclineAsync(link)" disabled="@Busy">@L["Decline"]</button>
+                    }
+                    @if (CanEdit(link))
+                    {
+                      <button type="button" class="mud-button-root mud-button-text mud-button-primary mud-button-small" @onclick="() => OpenEdit(link)" disabled="@Busy">@L["Edit"]</button>
+                    }
+                    @if (CanRevoke(link))
+                    {
+                      <button type="button" class="mud-button-root mud-button-text mud-button-error mud-button-small" @onclick="() => RevokeAsync(link)" disabled="@Busy">@L["Revoke"]</button>
+                    }
+                  </td>
                 </tr>
               }
             </tbody>
@@ -82,11 +119,116 @@
   }
 </div>
 
+<Modal Open="_form is not null" Title="@FormTitle" MaxWidth="640px" OnClose="() => _form = null">
+  <ChildContent>
+    @if (_form is { } f)
+    {
+      <div class="og-grid">
+        @if (f.Mode == FormMode.Request)
+        {
+          <div class="mud-input-control">
+            <label class="mud-input-label" for="og-l-from">@L["From unit"]<span class="mud-required"> *</span></label>
+            <div class="mud-input-wrapper mud-input-wrapper--select">
+              <select id="og-l-from" class="mud-input-slot" @bind="f.FromUnitId">
+                <option value="">@L["Choose…"]</option>
+                @foreach (var node in _tree?.All() ?? [])
+                {
+                  if (!Rights.Can(OrgPermissionNames.LinksManage, node.Unit.Path)) continue;
+                  <option value="@node.Unit.Id">@(new string(' ', node.Level * 2))@Name(node.Unit.NameEn, node.Unit.NameAr)</option>
+                }
+              </select>
+            </div>
+            <div class="mud-input-helper-text">@L["The unit that asks. Its tenant is the one it lives in."]</div>
+          </div>
+          <div class="mud-input-control">
+            <label class="mud-input-label" for="og-l-to">@L["To unit"]<span class="mud-required"> *</span></label>
+            <div class="mud-input-wrapper mud-input-wrapper--select">
+              <select id="og-l-to" class="mud-input-slot" @bind="f.ToUnitId">
+                <option value="">@L["Choose…"]</option>
+                @foreach (var node in _tree?.All() ?? [])
+                {
+                  <option value="@node.Unit.Id">@(new string(' ', node.Level * 2))@Name(node.Unit.NameEn, node.Unit.NameAr)</option>
+                }
+              </select>
+            </div>
+            <div class="mud-input-helper-text">@L["The unit that is asked, for example the central archive. It decides."]</div>
+          </div>
+        }
+        <fieldset class="og-fieldset og-wide">
+          <legend class="mud-input-label">@L["What the link allows"]</legend>
+          @foreach (var capability in LinkView.Capabilities)
+          {
+            var allowed = f.Offered is null || f.Offered.Contains(capability);
+            <label class="og-check">
+              <input type="checkbox" class="mud-checkbox" checked="@f.Capabilities.Contains(capability)" disabled="@(!allowed)" @onchange="() => Toggle(f, capability)" />
+              <span>@L[LinkView.CapabilityText(capability)]</span>
+            </label>
+          }
+          @if (f.Mode == FormMode.Accept)
+          {
+            <p class="mud-input-helper-text">@L["You can accept with fewer capabilities than were asked for, not more."]</p>
+          }
+        </fieldset>
+        <div class="mud-input-control">
+          <label class="mud-input-label" for="og-l-vis">@L["Default visibility"]</label>
+          <div class="mud-input-wrapper mud-input-wrapper--select">
+            <select id="og-l-vis" class="mud-input-slot" @bind="f.Visibility">
+              <option value="">@L[LinkView.VisibilityText(null)]</option>
+              @foreach (var visibility in LinkView.Visibilities)
+              {
+                <option value="@visibility">@L[LinkView.VisibilityText(visibility)]</option>
+              }
+            </select>
+          </div>
+          <div class="mud-input-helper-text">@L["Who sees what the From tenant deposits, unless its owner says otherwise."]</div>
+        </div>
+        <div class="mud-input-control">
+          <label class="mud-input-label" for="og-l-quota">@L["Collection quota (GB)"]</label>
+          <div class="mud-input-wrapper"><input id="og-l-quota" type="number" min="0" step="1" class="mud-input-slot" dir="ltr" @bind="f.QuotaGb" /></div>
+          <div class="mud-input-helper-text">@L["Empty: no quota."]</div>
+        </div>
+      </div>
+      @if (_formError is not null)
+      {
+        <p class="mud-input-helper-text mud-input-error" role="alert">@_formError</p>
+      }
+    }
+  </ChildContent>
+  <Actions>
+    <button type="button" class="mud-button-root mud-button-text mud-button-surface mud-button-medium" @onclick="() => _form = null">@L["Cancel"]</button>
+    <button type="button" class="mud-button-root mud-button-filled mud-button-primary mud-button-medium" @onclick="SaveAsync" disabled="@Busy">@L[_form?.Mode switch { FormMode.Request => "Request", FormMode.Accept => "Accept", _ => "Save" }]</button>
+  </Actions>
+</Modal>
+
 @code {
+  private enum FormMode { Request, Accept, Edit }
+
+  private sealed class LinkForm
+  {
+    public FormMode Mode { get; init; }
+    public Guid? LinkId { get; init; }
+    public Guid? FromUnitId { get; set; }
+    public Guid? ToUnitId { get; set; }
+    public HashSet<string> Capabilities { get; set; } = [];
+    /// <summary>When accepting: the capabilities that were asked for (the most that can be accepted); otherwise null.</summary>
+    public HashSet<string>? Offered { get; init; }
+    public string Visibility { get; set; } = "";
+    public decimal? QuotaGb { get; set; }
+  }
+
   protected override string PageKey => "links";
 
   private IReadOnlyList<TenantLinkDto> _links = [];
   private UnitTree? _tree;
+  private LinkForm? _form;
+  private string? _formError;
+
+  private string FormTitle => _form?.Mode switch
+  {
+    FormMode.Request => L["Request a link"],
+    FormMode.Accept => L["Accept the link"],
+    _ => L["Change the link"],
+  };
 
   protected override Task LoadOrgAsync(OrgDto org) => ReloadAsync();
 
@@ -100,7 +242,111 @@
       _links = [.. (await links).OrderByDescending(l => l.RequestedAt)];
       _tree = UnitTree.Build(await units);
     }, toast: false);
+    await LoadRightsAsync(org, [.. _tree?.All().Select(n => n.Unit) ?? []]);
   }
 
   private string UnitName(Guid id) => _tree?.Find(id)?.Unit is { } u ? Name(u.NameEn, u.NameAr) : id.ToString("N")[..8];
+
+  private bool Manages(Guid unitId) => _tree?.Find(unitId)?.Unit is { } u && Rights.Can(OrgPermissionNames.LinksManage, u.Path);
+
+  /// <summary>The To side's managers decide a Requested link.</summary>
+  private bool CanDecide(TenantLinkDto link) => link.State == TenantLinkState.Requested && Manages(link.ToUnitId);
+
+  private bool CanEdit(TenantLinkDto link) => LinkView.CanChange(link.State) && Manages(link.ToUnitId);
+
+  /// <summary>Either side can revoke an Active link.</summary>
+  private bool CanRevoke(TenantLinkDto link) => link.State == TenantLinkState.Active && (Manages(link.ToUnitId) || Manages(link.FromUnitId));
+
+  private static void Toggle(LinkForm form, string capability)
+  {
+    if (!form.Capabilities.Remove(capability)) form.Capabilities.Add(capability);
+  }
+
+  private void OpenRequest()
+  {
+    _formError = null;
+    _form = new LinkForm { Mode = FormMode.Request, Capabilities = [LinkView.ArchiveDeposit, LinkView.ArchiveRead] };
+  }
+
+  private void OpenAccept(TenantLinkDto link)
+  {
+    _formError = null;
+    var asked = (link.Capabilities ?? []).ToHashSet(StringComparer.Ordinal);
+    _form = new LinkForm
+    {
+      Mode = FormMode.Accept, LinkId = link.Id, Capabilities = [.. asked], Offered = asked,
+      Visibility = link.Settings?.DefaultVisibility ?? "", QuotaGb = LinkView.QuotaGb(link.Settings?.CollectionQuotaBytes),
+    };
+  }
+
+  private void OpenEdit(TenantLinkDto link)
+  {
+    _formError = null;
+    _form = new LinkForm
+    {
+      Mode = FormMode.Edit, LinkId = link.Id, Capabilities = [.. link.Capabilities ?? []],
+      Visibility = link.Settings?.DefaultVisibility ?? "", QuotaGb = LinkView.QuotaGb(link.Settings?.CollectionQuotaBytes),
+    };
+  }
+
+  private async Task SaveAsync()
+  {
+    if (_form is not { } f || Org is not { } org) return;
+    _formError = null;
+    if (f.Mode == FormMode.Request && (f.FromUnitId is null || f.ToUnitId is null))
+    {
+      _formError = L["Fill in every field marked *."];
+      return;
+    }
+    if (f.Capabilities.Count == 0)
+    {
+      _formError = L["Choose at least one capability."];
+      return;
+    }
+    var capabilities = LinkView.Capabilities.Where(f.Capabilities.Contains).ToList();
+    var settings = new LinkSettings
+    {
+      DefaultVisibility = string.IsNullOrEmpty(f.Visibility) ? null : f.Visibility,
+      CollectionQuotaBytes = LinkView.QuotaBytes(f.QuotaGb),
+    };
+    await RunAsync(async () =>
+    {
+      switch (f.Mode)
+      {
+        case FormMode.Request:
+          await Api.RequestLinkAsync(org.Id, new RequestLinkRequest { FromUnitId = f.FromUnitId!.Value, ToUnitId = f.ToUnitId!.Value, Capabilities = capabilities, Settings = settings });
+          await MudTail.ToastAsync(L["Link requested."], "success");
+          break;
+        case FormMode.Accept:
+          await Api.AcceptLinkAsync(org.Id, f.LinkId!.Value, new AcceptLinkRequest { Capabilities = capabilities, Settings = settings });
+          await MudTail.ToastAsync(L["Link accepted."], "success");
+          break;
+        default:
+          await Api.UpdateLinkAsync(org.Id, f.LinkId!.Value, new UpdateLinkRequest { Capabilities = capabilities, Settings = settings });
+          await MudTail.ToastAsync(L["Link saved."], "success");
+          break;
+      }
+      _form = null;
+    }, ReloadAsync);
+  }
+
+  private async Task DeclineAsync(TenantLinkDto link)
+  {
+    if (Org is not { } org) return;
+    await RunAsync(async () =>
+    {
+      await Api.DeclineLinkAsync(org.Id, link.Id);
+      await MudTail.ToastAsync(L["Link declined."], "success");
+    }, ReloadAsync);
+  }
+
+  private async Task RevokeAsync(TenantLinkDto link)
+  {
+    if (Org is not { } org) return;
+    await RunAsync(async () =>
+    {
+      await Api.RevokeLinkAsync(org.Id, link.Id);
+      await MudTail.ToastAsync(L["Link revoked. What it allowed has stopped."], "success");
+    }, ReloadAsync);
+  }
 }

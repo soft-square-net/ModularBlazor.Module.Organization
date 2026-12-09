@@ -48,6 +48,8 @@ public partial class TextsAndStylesTests
         keys.AddRange(new UnitForm { TypeKey = "department", NameEn = "x", NameAr = "x", Categories = ["a"] }.Validate(Samples.Types()[2]));
         keys.AddRange(Enum.GetValues<SeedState>().Select(SeedView.Text));
         keys.AddRange(Enum.GetValues<TenantLinkState>().Select(LinkView.Text));
+        keys.AddRange(LinkView.Capabilities.Select(LinkView.CapabilityText));
+        keys.AddRange(LinkView.Visibilities.Append(null).Select(LinkView.VisibilityText));
         keys.AddRange(OrgLinks.Pages.Select(p => p.Title));
 
         var assembly = typeof(OrganizationPageBase).Assembly;

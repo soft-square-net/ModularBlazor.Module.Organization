@@ -208,6 +208,8 @@ public sealed class TenantLinkConfiguration : IEntityTypeConfiguration<TenantLin
         link.Property(l => l.FromSeedId).HasMaxLength(TenantSeed.IdMaxLength);
         link.Property(l => l.ToSeedId).HasMaxLength(TenantSeed.IdMaxLength);
         link.Property(l => l.State).HasConversion<string>().HasMaxLength(20);
+        link.Property(l => l.Capabilities).HasConversion(JsonLists.Converter<string>(), JsonLists.Comparer<string>());
+        link.Property(l => l.DefaultVisibility).HasMaxLength(20);
     }
 }
 

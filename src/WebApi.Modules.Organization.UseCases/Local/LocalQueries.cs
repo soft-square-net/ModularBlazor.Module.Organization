@@ -40,6 +40,15 @@ public sealed class GetLocalCategoriesHandler(IUnitDirectory directory) : IQuery
             : Result.Success(await directory.CategoriesOfAsync(query.UnitId, ct));
 }
 
+/// <summary>The tenant's links to other tenants, with what each allows (any signed-in caller of the tenant: it is what its modules check).</summary>
+public sealed record ListLocalLinksQuery : IQuery<Result<IReadOnlyList<TenantLinkDto>>>;
+
+public sealed class ListLocalLinksHandler(IUnitDirectory directory) : IQueryHandler<ListLocalLinksQuery, Result<IReadOnlyList<TenantLinkDto>>>
+{
+    public async ValueTask<Result<IReadOnlyList<TenantLinkDto>>> Handle(ListLocalLinksQuery query, CancellationToken ct) =>
+        Result.Success(await directory.LinksAsync(ct));
+}
+
 public sealed record GetLocalMembersQuery(Guid UnitId) : IQuery<Result<IReadOnlyList<DirectoryMemberDto>>>;
 
 public sealed class GetLocalMembersHandler(IUnitDirectory directory, IAccessScopes access) : IQueryHandler<GetLocalMembersQuery, Result<IReadOnlyList<DirectoryMemberDto>>>

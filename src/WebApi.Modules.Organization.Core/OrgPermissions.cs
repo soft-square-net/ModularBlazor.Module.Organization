@@ -16,6 +16,9 @@ public static class OrgPermissions
     /// <summary>Edit the tenant seeds whose root unit is in a subtree.</summary>
     public const string SeedsManage = "org.seeds.manage";
 
+    /// <summary>Request, accept, decline, change and revoke the tenant links of a subtree (the link's own unit).</summary>
+    public const string LinksManage = "org.links.manage";
+
     /// <summary>Read the org's units and members (every person of the org can, without this).</summary>
     public const string Read = "org.read";
 }

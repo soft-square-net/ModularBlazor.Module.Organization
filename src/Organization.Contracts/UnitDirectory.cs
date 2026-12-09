@@ -43,6 +43,19 @@ public interface IUnitDirectory
 
     /// <summary>The memberships of one unit of the tenant (ended ones included; see <see cref="DirectoryMemberDto.To"/>).</summary>
     Task<IReadOnlyList<DirectoryMemberDto>> MembersOfAsync(Guid unitId, CancellationToken ct = default);
+
+    /// <summary>
+    /// The links that name this tenant (as the from or the to side), in any state, with their capabilities and settings. A
+    /// link allows something only while it is <see cref="TenantLinkState.Active"/> (<see cref="DirectoryLinkExtensions.Allows"/>).
+    /// </summary>
+    Task<IReadOnlyList<TenantLinkDto>> LinksAsync(CancellationToken ct = default);
+}
+
+public static class DirectoryLinkExtensions
+{
+    /// <summary>The link is Active and grants <paramref name="capability"/> (see <see cref="LinkCapabilities"/>).</summary>
+    public static bool Allows(this TenantLinkDto link, string capability) =>
+        link.State == TenantLinkState.Active && link.Capabilities?.Contains(capability, StringComparer.Ordinal) == true;
 }
 
 /// <summary>The local read API of a deployment (relative to the module route <c>/api/organization</c>): tenant-scoped, from the replica.</summary>
@@ -55,6 +68,9 @@ public static class LocalRoutes
     public static string Ancestors(Guid id) => $"{Units}/{id}/ancestors";
     public static string Categories(Guid id) => $"{Units}/{id}/categories";
     public static string Members(Guid id) => $"{Units}/{id}/members";
+
+    /// <summary>The tenant's links to other tenants (<see cref="IUnitDirectory.LinksAsync"/>).</summary>
+    public const string Links = Prefix + "/links";
 
     /// <summary>The tenant's people, for the user picker (<see cref="LocalPeopleRequest"/>).</summary>
     public const string People = Prefix + "/people";
@@ -84,6 +100,9 @@ public sealed class HttpUnitDirectory(HttpClient http) : IUnitDirectory
 
     public async Task<IReadOnlyList<DirectoryMemberDto>> MembersOfAsync(Guid unitId, CancellationToken ct = default) =>
         await GetAsync<List<DirectoryMemberDto>>(LocalRoutes.Members(unitId), ct) ?? [];
+
+    public async Task<IReadOnlyList<TenantLinkDto>> LinksAsync(CancellationToken ct = default) =>
+        await GetAsync<List<TenantLinkDto>>(LocalRoutes.Links, ct) ?? [];
 
     private async Task<T?> GetAsync<T>(string path, CancellationToken ct) where T : class
     {
