@@ -103,6 +103,8 @@ public sealed class ReplicaDbContext(DbContextOptions<ReplicaDbContext> options,
             link.Property(l => l.FromSeedId).HasMaxLength(CentralSeed.IdMaxLength);
             link.Property(l => l.ToSeedId).HasMaxLength(CentralSeed.IdMaxLength);
             link.Property(l => l.State).HasConversion<string>().HasMaxLength(20);
+            link.Property(l => l.Capabilities).HasConversion(JsonLists.Converter<string>(), JsonLists.Comparer<string>());
+            link.Property(l => l.DefaultVisibility).HasMaxLength(20);
         });
         model.Entity<SyncState>(sync =>
         {
@@ -202,6 +204,12 @@ public sealed class LinkReplica
     public string ToSeedId { get; set; } = "";
     public Guid ToUnitId { get; set; }
     public TenantLinkState State { get; set; }
+    public List<string> Capabilities { get; set; } = [];
+    public string? DefaultVisibility { get; set; }
+    public long? CollectionQuotaBytes { get; set; }
+    public DateTimeOffset RequestedAt { get; set; }
+    public DateTimeOffset? DecidedAt { get; set; }
+    public DateTimeOffset? RevokedAt { get; set; }
 }
 
 /// <summary>The tenant's place in its org's feed (one row, <see cref="SingleId"/>).</summary>

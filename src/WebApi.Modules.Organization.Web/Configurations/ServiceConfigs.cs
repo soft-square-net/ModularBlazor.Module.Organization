@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using soft.square.net.WebApi.Modules.Organization.Infrastructure;
+using soft.square.net.WebApi.Modules.Organization.UseCases.Links;
 using soft.square.net.WebApi.Modules.Organization.UseCases.Memberships;
 using soft.square.net.WebApi.Modules.Organization.UseCases.Seeds;
 using soft.square.net.WebApi.Modules.Organization.Web.Extensions;
@@ -30,6 +31,7 @@ public static class ServiceConfigs
             services.AddScoped<OrgFeed>();
             services.AddScoped<MembershipParts>();
             services.AddScoped<SeedAdmins>();
+            services.AddScoped<LinkDecisions>();
         }
         services.AddConnector(options);
 

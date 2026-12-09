@@ -87,10 +87,52 @@ public sealed record DeploymentSeedDto(
 [JsonConverter(typeof(JsonStringEnumConverter<TenantLinkState>))]
 public enum TenantLinkState { Requested, Active, Declined, Revoked }
 
-/// <summary>A link between two tenants of an org (skeleton: states only; no capabilities yet).</summary>
+/// <summary>
+/// What a link lets the requesting tenant (the "from" side) do with the target tenant (the "to" side). The words are
+/// stable ids other modules test for (the Archiving module reads <see cref="ArchiveDeposit"/> and <see cref="ArchiveRead"/>).
+/// </summary>
+public static class LinkCapabilities
+{
+    /// <summary>The from tenant may deposit files into the to tenant's archive.</summary>
+    public const string ArchiveDeposit = "archive.deposit";
+
+    /// <summary>The from tenant may browse, request and download from the to tenant's archive.</summary>
+    public const string ArchiveRead = "archive.read";
+
+    public static IReadOnlyList<string> All { get; } = [ArchiveDeposit, ArchiveRead];
+
+    public static bool IsKnown(string capability) => All.Contains(capability, StringComparer.Ordinal);
+}
+
+/// <summary>Who may see an item the from tenant deposits, unless its owner says otherwise (the values of <see cref="LinkSettings.DefaultVisibility"/>).</summary>
+public static class LinkVisibility
+{
+    public const string Owner = "owner";
+    public const string Publications = "publications";
+    public const string Organization = "organization";
+
+    public static IReadOnlyList<string> All { get; } = [Owner, Publications, Organization];
+
+    public static bool IsKnown(string value) => All.Contains(value, StringComparer.Ordinal);
+}
+
+/// <summary>Optional settings of a link: the default visibility of deposited items, and a quota (bytes) for the from tenant's collection (null: none).</summary>
+public sealed record LinkSettings(string? DefaultVisibility = null, long? CollectionQuotaBytes = null);
+
+/// <summary>A link between two tenants of an org: its states, what it lets the from tenant do (<see cref="Capabilities"/>, see <see cref="LinkCapabilities"/>) and its settings.</summary>
 public sealed record TenantLinkDto(
     Guid Id, Guid OrgId, string FromSeedId, Guid FromUnitId, string ToSeedId, Guid ToUnitId, TenantLinkState State,
-    DateTimeOffset RequestedAt, DateTimeOffset? DecidedAt);
+    DateTimeOffset RequestedAt, DateTimeOffset? DecidedAt, IReadOnlyList<string>? Capabilities = null, LinkSettings? Settings = null,
+    DateTimeOffset? RevokedAt = null);
+
+/// <summary>Asks for a link from a unit of one tenant (<see cref="FromUnitId"/>) to a unit of another. The tenants are the units' own.</summary>
+public sealed record RequestLinkRequest(Guid FromUnitId, Guid ToUnitId, IReadOnlyList<string> Capabilities, LinkSettings? Settings = null);
+
+/// <summary>Accepts a link; <see cref="Capabilities"/> (a subset of what was asked for) narrows it, null accepts it as asked.</summary>
+public sealed record AcceptLinkRequest(IReadOnlyList<string>? Capabilities = null, LinkSettings? Settings = null);
+
+/// <summary>Changes what an Active or Requested link allows, and its settings.</summary>
+public sealed record UpdateLinkRequest(IReadOnlyList<string> Capabilities, LinkSettings? Settings = null);
 
 /// <summary>One change of an org, in the order the central service wrote it. <see cref="Data"/> is the event's v1 record (see <see cref="OrgEvents"/>).</summary>
 public sealed record FeedEntryDto(long Sequence, Guid OrgId, string Type, string Subject, string? UnitPath, DateTimeOffset OccurredAt, JsonElement Data);

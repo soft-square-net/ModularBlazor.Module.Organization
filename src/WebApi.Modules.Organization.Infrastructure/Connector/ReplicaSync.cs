@@ -365,6 +365,12 @@ public sealed class ReplicaSync(
         link.ToSeedId = l.ToSeedId;
         link.ToUnitId = l.ToUnitId;
         link.State = l.State;
+        link.Capabilities = [.. l.Capabilities ?? []];
+        link.DefaultVisibility = l.Settings?.DefaultVisibility;
+        link.CollectionQuotaBytes = l.Settings?.CollectionQuotaBytes;
+        link.RequestedAt = l.RequestedAt ?? entry.OccurredAt;
+        link.DecidedAt = l.DecidedAt;
+        link.RevokedAt = l.RevokedAt;
         if (publish) Publish(entry, changes, entry.UnitPath);
     }
 

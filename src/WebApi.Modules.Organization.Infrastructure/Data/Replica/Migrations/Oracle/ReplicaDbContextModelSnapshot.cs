@@ -91,6 +91,20 @@ namespace soft.square.net.WebApi.Modules.Organization.Infrastructure.Data.Replic
                     b.Property<Guid>("Id")
                         .HasColumnType("RAW(16)");
 
+                    b.Property<string>("Capabilities")
+                        .IsRequired()
+                        .HasColumnType("NVARCHAR2(2000)");
+
+                    b.Property<long?>("CollectionQuotaBytes")
+                        .HasColumnType("NUMBER(19)");
+
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE");
+
+                    b.Property<string>("DefaultVisibility")
+                        .HasMaxLength(20)
+                        .HasColumnType("NVARCHAR2(20)");
+
                     b.Property<string>("FromSeedId")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -101,6 +115,12 @@ namespace soft.square.net.WebApi.Modules.Organization.Infrastructure.Data.Replic
 
                     b.Property<Guid>("OrgId")
                         .HasColumnType("RAW(16)");
+
+                    b.Property<DateTimeOffset>("RequestedAt")
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE");
 
                     b.Property<string>("State")
                         .IsRequired()

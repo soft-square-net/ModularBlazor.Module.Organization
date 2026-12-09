@@ -49,5 +49,9 @@ public sealed class OrganizationRoutes : ICarterModule
             .RequireAuthorization()
             .AddEndpointFilter<OrganizationProblemsFilter>()
             .WithTags("Local people"));
+        LocalEndpoints.MapLinks(app.MapGroup("/" + LocalRoutes.Links)
+            .RequireAuthorization()
+            .AddEndpointFilter<OrganizationProblemsFilter>()
+            .WithTags("Local links"));
     }
 }

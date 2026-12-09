@@ -1,4 +1,5 @@
 using soft.square.net.WebApi.Modules.Organization.UseCases.Feed;
+using soft.square.net.WebApi.Modules.Organization.UseCases.Links;
 using soft.square.net.WebApi.Modules.Organization.UseCases.Seeds;
 
 namespace soft.square.net.WebApi.Modules.Organization.Web.Endpoints;
@@ -44,6 +45,26 @@ public static class FeedEndpoints
 
         org.MapGet("/links", async Task<Results<Ok<IReadOnlyList<TenantLinkDto>>, ProblemHttpResult>> (Guid orgId, ISender sender, CancellationToken ct) =>
                 (await sender.Send(new ListLinksQuery(orgId), ct)).ToOkResult())
-            .WithName("Organization_ListLinks").WithSummary("The org's links between sibling tenants (skeleton: states only).");
+            .WithName("Organization_ListLinks").WithSummary("The org's links between sibling tenants and what each allows (capabilities and settings).");
+
+        org.MapPost("/links", async Task<Results<Created<TenantLinkDto>, ProblemHttpResult>> (Guid orgId, RequestLinkRequest request, ISender sender, CancellationToken ct) =>
+                (await sender.Send(new RequestLinkCommand(orgId, request), ct)).ToCreatedResult(l => $"links/{l.Id}"))
+            .WithName("Organization_RequestLink").WithSummary("Asks for a link from a unit of one tenant to a unit of another, with the capabilities wanted.");
+
+        org.MapPost("/links/{linkId:guid}/accept", async Task<Results<Ok<TenantLinkDto>, ProblemHttpResult>> (Guid orgId, Guid linkId, AcceptLinkRequest request, ISender sender, CancellationToken ct) =>
+                (await sender.Send(new AcceptLinkCommand(orgId, linkId, request), ct)).ToOkResult())
+            .WithName("Organization_AcceptLink").WithSummary("The to side accepts a requested link, optionally with fewer capabilities.");
+
+        org.MapPost("/links/{linkId:guid}/decline", async Task<Results<Ok<TenantLinkDto>, ProblemHttpResult>> (Guid orgId, Guid linkId, ISender sender, CancellationToken ct) =>
+                (await sender.Send(new DeclineLinkCommand(orgId, linkId), ct)).ToOkResult())
+            .WithName("Organization_DeclineLink").WithSummary("The to side declines a requested link.");
+
+        org.MapPost("/links/{linkId:guid}/revoke", async Task<Results<Ok<TenantLinkDto>, ProblemHttpResult>> (Guid orgId, Guid linkId, ISender sender, CancellationToken ct) =>
+                (await sender.Send(new RevokeLinkCommand(orgId, linkId), ct)).ToOkResult())
+            .WithName("Organization_RevokeLink").WithSummary("Revokes an active link (either side): what it allowed stops at once.");
+
+        org.MapPut("/links/{linkId:guid}", async Task<Results<Ok<TenantLinkDto>, ProblemHttpResult>> (Guid orgId, Guid linkId, UpdateLinkRequest request, ISender sender, CancellationToken ct) =>
+                (await sender.Send(new UpdateLinkCommand(orgId, linkId, request), ct)).ToOkResult())
+            .WithName("Organization_UpdateLink").WithSummary("Changes the capabilities and settings of a requested or active link (the to side).");
     }
 }

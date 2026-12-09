@@ -61,6 +61,8 @@ public sealed class LookupHarness : ILookupBuilder
         public ILookupDefinitionBuilder<T> Text(string culture, Expression<Func<T, string>> text) { _texts[culture] = text; return this; }
         public ILookupDefinitionBuilder<T> TextField(string property) { _properties.Add(property); return this; }
         public ILookupDefinitionBuilder<T> Render(Func<LookupItem, string> render) => this;
+        public ILookupDefinitionBuilder<T> FieldLabel(string property, string culture, string label) => this;
+        public ILookupDefinitionBuilder<T> ColumnDisplay(string property, string display) => this;
         public ILookupDefinitionBuilder<T> SearchOn(params string[] properties) { _properties.AddRange(properties); return this; }
         public ILookupDefinitionBuilder<T> Where(Expression<Func<T, bool>> predicate) => throw new InvalidOperationException("A fixed filter also hides stored keys; these lookups scope in their source.");
         public ILookupDefinitionBuilder<T> OrderBy<TValue>(Expression<Func<T, TValue>> order, bool descending = false) => this;

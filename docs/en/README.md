@@ -25,7 +25,7 @@ Deployment A (central)                         Deployment B (a connector)
 | [Settings reference](settings.md) | every setting, where it goes and its default |
 | [Tenant seeds](seeds.md) | how a unit gets its own tenant in a deployment, and the status it reports |
 | [Post categories](categories.md) | a Section's categories, the wildcard `*` (all categories), and how consumers match it |
-| [Tenant links](links.md) | the links skeleton between sibling tenants |
+| [Tenant links](links.md) | links between sibling tenants: capabilities, settings, request/accept/revoke |
 | [New user](new-user.md) | People → New user…: an account in the identity service, the person, and a set-password link |
 | [User picker](user-picker.md) | the `picker:user` dialog, who gets it, what it shows, its routes and the `organization.people` lookup |
 | [Lookups](lookups.md) | `organization.units`, `organization.unit-paths`, `organization.positions` and `organization.people`: keys, trees, scoping |

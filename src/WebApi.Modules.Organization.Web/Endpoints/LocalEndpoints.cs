@@ -28,6 +28,12 @@ public static class LocalEndpoints
             .WithName("Organization_GetLocalMembers").WithSummary("A unit's memberships (org.read on the unit or above it).");
     }
 
+    /// <summary>/local/links: the tenant's links to other tenants, from the replica.</summary>
+    public static void MapLinks(IEndpointRouteBuilder links) =>
+        links.MapGet("/", async Task<Results<Ok<IReadOnlyList<TenantLinkDto>>, ProblemHttpResult>> (ISender sender, CancellationToken ct) =>
+                (await sender.Send(new ListLocalLinksQuery(), ct)).ToOkResult())
+            .WithName("Organization_ListLocalLinks").WithSummary("The links that name this tenant, with their state, capabilities and settings (from the replica).");
+
     /// <summary>/local/people: the tenant's people for the Organization user picker (org.read on the units searched).</summary>
     public static void MapPeople(IEndpointRouteBuilder people)
     {

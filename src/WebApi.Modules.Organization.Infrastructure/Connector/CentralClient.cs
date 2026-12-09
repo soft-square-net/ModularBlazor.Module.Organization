@@ -168,6 +168,11 @@ public sealed class CentralOrganizationClient(CentralHttp central) : IOrganizati
     public Task<TenantSeedDto> CreateSeedAsync(Guid orgId, CreateSeedRequest request, CancellationToken ct = default) => Send<TenantSeedDto>(HttpMethod.Post, $"{Org(orgId)}/seeds", request, ct);
     public Task<TenantSeedDto> UpdateSeedAsync(Guid orgId, string seedId, UpdateSeedRequest request, CancellationToken ct = default) => Send<TenantSeedDto>(HttpMethod.Put, $"{Org(orgId)}/seeds/{E(seedId)}", request, ct);
     public Task<IReadOnlyList<TenantLinkDto>> ListLinksAsync(Guid orgId, CancellationToken ct = default) => Get<IReadOnlyList<TenantLinkDto>>($"{Org(orgId)}/links", ct);
+    public Task<TenantLinkDto> RequestLinkAsync(Guid orgId, RequestLinkRequest request, CancellationToken ct = default) => Send<TenantLinkDto>(HttpMethod.Post, $"{Org(orgId)}/links", request, ct);
+    public Task<TenantLinkDto> AcceptLinkAsync(Guid orgId, Guid linkId, AcceptLinkRequest request, CancellationToken ct = default) => Send<TenantLinkDto>(HttpMethod.Post, $"{Org(orgId)}/links/{linkId}/accept", request, ct);
+    public Task<TenantLinkDto> DeclineLinkAsync(Guid orgId, Guid linkId, CancellationToken ct = default) => Send<TenantLinkDto>(HttpMethod.Post, $"{Org(orgId)}/links/{linkId}/decline", null, ct);
+    public Task<TenantLinkDto> RevokeLinkAsync(Guid orgId, Guid linkId, CancellationToken ct = default) => Send<TenantLinkDto>(HttpMethod.Post, $"{Org(orgId)}/links/{linkId}/revoke", null, ct);
+    public Task<TenantLinkDto> UpdateLinkAsync(Guid orgId, Guid linkId, UpdateLinkRequest request, CancellationToken ct = default) => Send<TenantLinkDto>(HttpMethod.Put, $"{Org(orgId)}/links/{linkId}", request, ct);
 
     public Task<IReadOnlyList<DeploymentSeedDto>> ListDeploymentSeedsAsync(string deploymentId, CancellationToken ct = default) =>
         Get<IReadOnlyList<DeploymentSeedDto>>($"seeds?deployment={E(deploymentId)}", ct);
