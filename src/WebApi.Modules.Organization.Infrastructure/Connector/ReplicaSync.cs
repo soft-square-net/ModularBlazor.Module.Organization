@@ -364,6 +364,11 @@ public sealed class ReplicaSync(
         link.FromUnitId = l.FromUnitId;
         link.ToSeedId = l.ToSeedId;
         link.ToUnitId = l.ToUnitId;
+        // An event of an older Organization service has no ids: keep what an earlier one gave.
+        link.FromDeploymentId = l.FromDeploymentId ?? link.FromDeploymentId;
+        link.FromTenantId = l.FromTenantId ?? link.FromTenantId;
+        link.ToDeploymentId = l.ToDeploymentId ?? link.ToDeploymentId;
+        link.ToTenantId = l.ToTenantId ?? link.ToTenantId;
         link.State = l.State;
         link.Capabilities = [.. l.Capabilities ?? []];
         link.DefaultVisibility = l.Settings?.DefaultVisibility;

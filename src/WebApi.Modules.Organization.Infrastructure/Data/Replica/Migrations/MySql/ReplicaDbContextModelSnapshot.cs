@@ -102,10 +102,18 @@ namespace soft.square.net.WebApi.Modules.Organization.Infrastructure.Data.Replic
                         .HasMaxLength(20)
                         .HasColumnType("varchar(20)");
 
+                    b.Property<string>("FromDeploymentId")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
                     b.Property<string>("FromSeedId")
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("varchar(64)");
+
+                    b.Property<string>("FromTenantId")
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
 
                     b.Property<Guid>("FromUnitId")
                         .HasColumnType("char(36)");
@@ -124,10 +132,18 @@ namespace soft.square.net.WebApi.Modules.Organization.Infrastructure.Data.Replic
                         .HasMaxLength(20)
                         .HasColumnType("varchar(20)");
 
+                    b.Property<string>("ToDeploymentId")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
                     b.Property<string>("ToSeedId")
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("varchar(64)");
+
+                    b.Property<string>("ToTenantId")
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
 
                     b.Property<Guid>("ToUnitId")
                         .HasColumnType("char(36)");

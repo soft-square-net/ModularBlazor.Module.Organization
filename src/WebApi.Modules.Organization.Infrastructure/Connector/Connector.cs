@@ -427,7 +427,8 @@ public sealed class ReplicaUnitDirectory(ReplicaDbContext db) : IUnitDirectory
         if (await db.Sync.AsNoTracking().FirstOrDefaultAsync(ct) is not { } state) return [];
         var links = await db.Links.AsNoTracking().Where(l => l.FromSeedId == state.SeedId || l.ToSeedId == state.SeedId).ToListAsync(ct);
         return [.. links.OrderBy(l => l.Id).Select(l => new TenantLinkDto(l.Id, l.OrgId, l.FromSeedId, l.FromUnitId, l.ToSeedId, l.ToUnitId, l.State,
-            l.RequestedAt, l.DecidedAt, [.. l.Capabilities], new LinkSettings(l.DefaultVisibility, l.CollectionQuotaBytes), l.RevokedAt))];
+            l.RequestedAt, l.DecidedAt, [.. l.Capabilities], new LinkSettings(l.DefaultVisibility, l.CollectionQuotaBytes), l.RevokedAt,
+            l.FromDeploymentId, l.FromTenantId, l.ToDeploymentId, l.ToTenantId))];
     }
 
     private async Task<string?> RootPathAsync(CancellationToken ct)

@@ -5469,6 +5469,18 @@ namespace soft.square.net.WebApi.Modules.Organization.Client
         [System.Text.Json.Serialization.JsonPropertyName("revokedAt")]
         public System.DateTimeOffset? RevokedAt { get; set; } = default!;
 
+        [System.Text.Json.Serialization.JsonPropertyName("fromDeploymentId")]
+        public string? FromDeploymentId { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("fromTenantId")]
+        public string? FromTenantId { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("toDeploymentId")]
+        public string? ToDeploymentId { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("toTenantId")]
+        public string? ToTenantId { get; set; } = default!;
+
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
         [System.Text.Json.Serialization.JsonExtensionData]

@@ -3080,6 +3080,30 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "fromDeploymentId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fromTenantId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "toDeploymentId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "toTenantId": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
