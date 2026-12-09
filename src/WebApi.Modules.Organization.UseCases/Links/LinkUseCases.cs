@@ -1,6 +1,7 @@
 using soft.square.net.WebApi.Modules.Organization.Core;
 using soft.square.net.WebApi.Modules.Organization.Core.OrgUnitAggregate;
 using soft.square.net.WebApi.Modules.Organization.Core.TenantLinkAggregate;
+using soft.square.net.WebApi.Modules.Organization.Core.TenantSeedAggregate;
 
 namespace soft.square.net.WebApi.Modules.Organization.UseCases.Links;
 
@@ -13,7 +14,7 @@ namespace soft.square.net.WebApi.Modules.Organization.UseCases.Links;
 /// </summary>
 public sealed record RequestLinkCommand(Guid OrgId, RequestLinkRequest Request) : ICommand<Result<TenantLinkDto>>;
 
-public sealed class RequestLinkHandler(IOrgAccess access, IReadRepository<OrgUnit> units, IReadRepository<TenantLink> links, IOrgStore store, OrgFeed feed, TimeProvider clock)
+public sealed class RequestLinkHandler(IOrgAccess access, IReadRepository<OrgUnit> units, IReadRepository<TenantLink> links, IReadRepository<TenantSeed> seeds, IOrgStore store, OrgFeed feed, TimeProvider clock)
     : ICommandHandler<RequestLinkCommand, Result<TenantLinkDto>>
 {
     public async ValueTask<Result<TenantLinkDto>> Handle(RequestLinkCommand command, CancellationToken ct)
@@ -39,10 +40,11 @@ public sealed class RequestLinkHandler(IOrgAccess access, IReadRepository<OrgUni
         TenantLink link;
         try { link = TenantLink.Request(command.OrgId, fromSeed, from.Id, toSeed, to.Id, clock.GetUtcNow(), r.Capabilities, r.Settings); }
         catch (DomainException e) { return Result<TenantLinkDto>.Invalid(new ValidationError("Link", e.Message)); }
+        var ids = await LinkSeeds.LoadAsync(seeds, [link], ct);
         store.Add(link);
-        feed.LinkChanged(link);
+        feed.LinkChanged(link, ids);
         await store.SaveAsync(ct);
-        return link.ToDto();
+        return link.ToDto(ids);
     }
 }
 
@@ -86,7 +88,7 @@ public sealed class UpdateLinkHandler(LinkDecisions decisions) : ICommandHandler
 /// The shared steps of a decision on an existing link: find it, check who may (the to unit's managers; for a revoke
 /// also the from unit's), apply it, append the feed entry, save. A refused rule of the aggregate is a 400.
 /// </summary>
-public sealed class LinkDecisions(IOrgAccess access, IReadRepository<OrgUnit> units, IReadRepository<TenantLink> links, IOrgStore store, OrgFeed feed)
+public sealed class LinkDecisions(IOrgAccess access, IReadRepository<OrgUnit> units, IReadRepository<TenantLink> links, IReadRepository<TenantSeed> seeds, IOrgStore store, OrgFeed feed)
 {
     public async ValueTask<Result<TenantLinkDto>> DecideAsync(Guid orgId, Guid linkId, bool toSide, Action<TenantLink> apply, CancellationToken ct)
     {
@@ -104,15 +106,27 @@ public sealed class LinkDecisions(IOrgAccess access, IReadRepository<OrgUnit> un
 
         try { apply(link); }
         catch (DomainException e) { return Result<TenantLinkDto>.Invalid(new ValidationError("Link", e.Message)); }
-        feed.LinkChanged(link);
+        var ids = await LinkSeeds.LoadAsync(seeds, [link], ct);
+        feed.LinkChanged(link, ids);
         await store.SaveAsync(ct);
-        return link.ToDto();
+        return link.ToDto(ids);
     }
 }
 
 /// <summary>Which tenant a unit lives in.</summary>
 public static class LinkSeeds
 {
+    /// <summary>
+    /// The seeds the links name, by seed id, for the deployment and tenant ids of a link's two sides. A seed's ids never
+    /// change, so they are read, not stored on the link.
+    /// </summary>
+    public static async Task<IReadOnlyDictionary<string, TenantSeed>> LoadAsync(IReadRepository<TenantSeed> seeds, IEnumerable<TenantLink> links, CancellationToken ct)
+    {
+        var ids = links.SelectMany(l => new[] { l.FromSeedId, l.ToSeedId }).Distinct(StringComparer.Ordinal).ToList();
+        if (ids.Count == 0) return new Dictionary<string, TenantSeed>();
+        return (await seeds.ListAsync(new SeedsByIdsSpec(ids), ct)).ToDictionary(s => s.Id, StringComparer.Ordinal);
+    }
+
     /// <summary>The seed id of the tenant <paramref name="unit"/> lives in (its own, or its nearest owning ancestor's); null when none.</summary>
     public static async Task<string?> OwnerSeedAsync(IReadRepository<OrgUnit> units, Guid orgId, OrgUnit unit, CancellationToken ct)
     {

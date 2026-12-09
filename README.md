@@ -265,6 +265,13 @@ publishes the packages to the soft-square-net GitHub Packages feed. A tag that d
   them with `IUnitDirectory.LinksAsync()` / `GET local/links` and `TenantLinkDto.Allows(...)`. Contracts: new
   `LinkCapabilities`, `LinkVisibility`, `LinkSettings`; `IOrganizationClient` gained five link methods and `IUnitDirectory`
   gained `LinksAsync` (implement it if you fake the interface). See [docs/en/links.md](docs/en/links.md).
+- **Tenant ids in the link contract** (Archiving gap B). `TenantLinkDto` and the `org.tenant-link-changed.v1` event gain
+  four optional values, `FromDeploymentId`, `FromTenantId`, `ToDeploymentId` and `ToTenantId`: the deployment and tenant
+  ids of the two seeds, so a module compares a link with its own tenant (a token's tenant claim) without a lookup. Adding
+  optional trailing members is backward compatible: an older reader ignores them, and a link written by an older service
+  reads with nulls. The central service reads them from the seeds when it answers or writes the event (nothing is stored on
+  `tenant_links`); the replica stores them (**migration `LinkTenantIds`** on `replica_links`, every engine). A replica's
+  link rows that exist already get the ids at the link's next change (a module should treat null ids as unknown).
 - **Database migration `LinkCapabilities`** on the central database (`tenant_links`: capabilities, default visibility,
   quota) and on the replica (`replica_links`: the same, plus the request, decision and revoke times), for every engine.
 - **Platform 1.0.0-preview.33.** Built with its Module SDK and packages, and needs preview.33 hosts (the user picker

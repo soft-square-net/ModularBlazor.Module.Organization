@@ -106,6 +106,10 @@ public sealed class LinkFlows : IDisposable
         (link.State, link.FromSeedId, link.ToSeedId).ShouldBe((TenantLinkState.Requested, t.DailySeed.Id, t.ArchiveSeed.Id));
         link.Capabilities.ShouldBe([LinkCapabilities.ArchiveDeposit, LinkCapabilities.ArchiveRead]);
         link.Settings.ShouldBe(new LinkSettings(LinkVisibility.Organization, 2048));
+        // The link names the tenants as the platform does, not only as seeds.
+        (link.FromDeploymentId, link.FromTenantId, link.ToDeploymentId, link.ToTenantId).ShouldBe(("eu-1", "daily", "eu-1", "archive"));
+        var listed = (await _central.Run<ListLinksHandler, Result<IReadOnlyList<TenantLinkDto>>>(Db.PlatformAdmin, h => h.Handle(new ListLinksQuery(t.Org.Id), Ct))).Value.Single();
+        (listed.FromTenantId, listed.ToTenantId, listed.FromDeploymentId, listed.ToDeploymentId).ShouldBe(("daily", "archive", "eu-1", "eu-1"));
 
         // Not from a unit of the other tenant, and not with ali's rights on the wrong side.
         (await RequestAsync(t, t.CentralArchive.Id, t.Desk.Id, Dina)).Status.ShouldBe(ResultStatus.Forbidden);
@@ -175,6 +179,7 @@ public sealed class LinkFlows : IDisposable
         data.Select(d => d.State).ShouldBe([TenantLinkState.Requested, TenantLinkState.Active, TenantLinkState.Revoked]);
         data.ShouldAllBe(d => d.Capabilities!.SequenceEqual(new[] { LinkCapabilities.ArchiveDeposit, LinkCapabilities.ArchiveRead }));
         data[2].Settings.ShouldBe(new LinkSettings(LinkVisibility.Publications, 7));
+        data.ShouldAllBe(d => d.FromTenantId == "daily" && d.ToTenantId == "archive" && d.FromDeploymentId == "eu-1" && d.ToDeploymentId == "eu-1");
         data[0].RequestedAt.ShouldNotBeNull();
         data[2].RevokedAt.ShouldNotBeNull();
 
@@ -201,6 +206,7 @@ public sealed class LinkFlows : IDisposable
             var links = await new ReplicaUnitDirectory(replica.NewContext()).LinksAsync(Ct);
             var seen = links.Single();
             (seen.Id, seen.State, seen.FromSeedId, seen.ToSeedId).ShouldBe((link.Id, TenantLinkState.Active, t.DailySeed.Id, t.ArchiveSeed.Id));
+            (seen.FromDeploymentId, seen.FromTenantId, seen.ToDeploymentId, seen.ToTenantId).ShouldBe(("eu-1", "daily", "eu-1", "archive"));
             seen.Capabilities.ShouldBe([LinkCapabilities.ArchiveRead]);
             seen.Settings.ShouldBe(new LinkSettings(LinkVisibility.Organization, 4096));
             seen.Allows(LinkCapabilities.ArchiveRead).ShouldBeTrue();

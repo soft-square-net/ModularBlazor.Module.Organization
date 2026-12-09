@@ -102,6 +102,10 @@ public sealed class ReplicaDbContext(DbContextOptions<ReplicaDbContext> options,
             link.Property(l => l.Id).ValueGeneratedNever();
             link.Property(l => l.FromSeedId).HasMaxLength(CentralSeed.IdMaxLength);
             link.Property(l => l.ToSeedId).HasMaxLength(CentralSeed.IdMaxLength);
+            link.Property(l => l.FromDeploymentId).HasMaxLength(Rules.ItemMaxLength);
+            link.Property(l => l.FromTenantId).HasMaxLength(Rules.KeyMaxLength);
+            link.Property(l => l.ToDeploymentId).HasMaxLength(Rules.ItemMaxLength);
+            link.Property(l => l.ToTenantId).HasMaxLength(Rules.KeyMaxLength);
             link.Property(l => l.State).HasConversion<string>().HasMaxLength(20);
             link.Property(l => l.Capabilities).HasConversion(JsonLists.Converter<string>(), JsonLists.Comparer<string>());
             link.Property(l => l.DefaultVisibility).HasMaxLength(20);
@@ -203,6 +207,12 @@ public sealed class LinkReplica
     public Guid FromUnitId { get; set; }
     public string ToSeedId { get; set; } = "";
     public Guid ToUnitId { get; set; }
+
+    /// <summary>The deployment and tenant ids of the two sides; null for a link event an older Organization service wrote.</summary>
+    public string? FromDeploymentId { get; set; }
+    public string? FromTenantId { get; set; }
+    public string? ToDeploymentId { get; set; }
+    public string? ToTenantId { get; set; }
     public TenantLinkState State { get; set; }
     public List<string> Capabilities { get; set; } = [];
     public string? DefaultVisibility { get; set; }

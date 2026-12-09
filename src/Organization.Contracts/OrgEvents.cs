@@ -79,4 +79,5 @@ public sealed record TenantSeedChanged(
 public sealed record TenantLinkChanged(
     Guid LinkId, Guid OrgId, string FromSeedId, Guid FromUnitId, string ToSeedId, Guid ToUnitId, TenantLinkState State,
     IReadOnlyList<string>? Capabilities = null, LinkSettings? Settings = null,
-    DateTimeOffset? RequestedAt = null, DateTimeOffset? DecidedAt = null, DateTimeOffset? RevokedAt = null);
+    DateTimeOffset? RequestedAt = null, DateTimeOffset? DecidedAt = null, DateTimeOffset? RevokedAt = null,
+    string? FromDeploymentId = null, string? FromTenantId = null, string? ToDeploymentId = null, string? ToTenantId = null);

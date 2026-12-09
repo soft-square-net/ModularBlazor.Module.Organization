@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Options;
 using soft.square.net.WebApi.Modules.Organization.Core.FeedAggregate;
 using soft.square.net.WebApi.Modules.Organization.Core.TenantLinkAggregate;
+using soft.square.net.WebApi.Modules.Organization.Core.TenantSeedAggregate;
 
 namespace soft.square.net.WebApi.Modules.Organization.UseCases.Feed;
 
@@ -29,13 +30,15 @@ public sealed class ReadFeedHandler(IOrgAccess access, IReadRepository<FeedEntry
 /// <summary>The org's links between sibling tenants (a read-only skeleton for now).</summary>
 public sealed record ListLinksQuery(Guid OrgId) : IQuery<Result<IReadOnlyList<TenantLinkDto>>>;
 
-public sealed class ListLinksHandler(IOrgAccess access, IReadRepository<TenantLink> links) : IQueryHandler<ListLinksQuery, Result<IReadOnlyList<TenantLinkDto>>>
+public sealed class ListLinksHandler(IOrgAccess access, IReadRepository<TenantLink> links, IReadRepository<TenantSeed> seeds) : IQueryHandler<ListLinksQuery, Result<IReadOnlyList<TenantLinkDto>>>
 {
     public async ValueTask<Result<IReadOnlyList<TenantLinkDto>>> Handle(ListLinksQuery query, CancellationToken ct)
     {
         var rights = await access.ForOrgAsync(query.OrgId, ct);
         if (!rights.IsSuccess) return rights.Fail<IReadOnlyList<TenantLinkDto>>();
         if (!rights.Value.CanRead) return Refusals.Forbidden<IReadOnlyList<TenantLinkDto>>("read this org");
-        return (await links.ListAsync(new LinksOfOrgSpec(query.OrgId), ct)).Select(l => l.ToDto()).ToList();
+        var list = await links.ListAsync(new LinksOfOrgSpec(query.OrgId), ct);
+        var ids = await Links.LinkSeeds.LoadAsync(seeds, list, ct);
+        return list.Select(l => l.ToDto(ids)).ToList();
     }
 }

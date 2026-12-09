@@ -119,11 +119,16 @@ public static class LinkVisibility
 /// <summary>Optional settings of a link: the default visibility of deposited items, and a quota (bytes) for the from tenant's collection (null: none).</summary>
 public sealed record LinkSettings(string? DefaultVisibility = null, long? CollectionQuotaBytes = null);
 
-/// <summary>A link between two tenants of an org: its states, what it lets the from tenant do (<see cref="Capabilities"/>, see <see cref="LinkCapabilities"/>) and its settings.</summary>
+/// <summary>
+/// A link between two tenants of an org: its states, what it lets the from tenant do (<see cref="Capabilities"/>, see
+/// <see cref="LinkCapabilities"/>) and its settings. The seed ids name the tenants in the org; the four deployment and
+/// tenant ids name them as the platform does (a token's tenant claim, a connection's tenant), so a module compares
+/// them with its own tenant without a lookup. They are null in a link an older Organization service wrote.
+/// </summary>
 public sealed record TenantLinkDto(
     Guid Id, Guid OrgId, string FromSeedId, Guid FromUnitId, string ToSeedId, Guid ToUnitId, TenantLinkState State,
     DateTimeOffset RequestedAt, DateTimeOffset? DecidedAt, IReadOnlyList<string>? Capabilities = null, LinkSettings? Settings = null,
-    DateTimeOffset? RevokedAt = null);
+    DateTimeOffset? RevokedAt = null, string? FromDeploymentId = null, string? FromTenantId = null, string? ToDeploymentId = null, string? ToTenantId = null);
 
 /// <summary>Asks for a link from a unit of one tenant (<see cref="FromUnitId"/>) to a unit of another. The tenants are the units' own.</summary>
 public sealed record RequestLinkRequest(Guid FromUnitId, Guid ToUnitId, IReadOnlyList<string> Capabilities, LinkSettings? Settings = null);

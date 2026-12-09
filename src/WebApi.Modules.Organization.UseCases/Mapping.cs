@@ -42,9 +42,20 @@ public static class Mapping
             [.. s.Modules], [.. s.AdminPersonIds], s.Status, s.Reason, s.ReportedVersion, Placement(s.ActualDatabaseServer, s.ActualDatabaseName),
             [.. s.History.Select(h => new SeedStatusEntryDto(h.At, h.Version, h.Status, h.Reason, Placement(h.ActualDatabaseServer, h.ActualDatabaseName)))]);
 
-    public static TenantLinkDto ToDto(this TenantLink l) =>
-        new(l.Id, l.OrgId, l.FromSeedId, l.FromUnitId, l.ToSeedId, l.ToUnitId, l.State, l.RequestedAt, l.DecidedAt,
-            [.. l.Capabilities], new LinkSettings(l.DefaultVisibility, l.CollectionQuotaBytes), l.RevokedAt);
+    /// <summary>
+    /// A link as the contract has it. <paramref name="seeds"/> (the link's two seeds, by id; see <see cref="Links.LinkSeeds.LoadAsync"/>)
+    /// gives the deployment and tenant ids of both sides; without them those four stay null.
+    /// </summary>
+    public static TenantLinkDto ToDto(this TenantLink l, IReadOnlyDictionary<string, TenantSeed>? seeds = null)
+    {
+        var (from, to) = Sides(l, seeds);
+        return new(l.Id, l.OrgId, l.FromSeedId, l.FromUnitId, l.ToSeedId, l.ToUnitId, l.State, l.RequestedAt, l.DecidedAt,
+            [.. l.Capabilities], new LinkSettings(l.DefaultVisibility, l.CollectionQuotaBytes), l.RevokedAt,
+            from?.DeploymentId, from?.TenantId, to?.DeploymentId, to?.TenantId);
+    }
+
+    private static (TenantSeed? From, TenantSeed? To) Sides(TenantLink l, IReadOnlyDictionary<string, TenantSeed>? seeds) =>
+        (seeds?.GetValueOrDefault(l.FromSeedId), seeds?.GetValueOrDefault(l.ToSeedId));
 
     public static FeedEntryDto ToDto(this FeedEntry e) => new(e.Id, e.OrgId, e.Type, e.Subject, e.UnitPath, e.OccurredAt, OrgFeed.Parse(e.Data));
 
@@ -87,9 +98,13 @@ public static class FeedEvents
             new TenantSeedChanged(s.Id, s.OrgId, s.RootUnitId, s.Version, s.DeploymentId, s.TenantId, s.Status, s.ReportedVersion),
             OrgEvents.SeedSubject(s.Id), rootUnitPath);
 
-    public static void LinkChanged(this OrgFeed feed, TenantLink l) =>
+    public static void LinkChanged(this OrgFeed feed, TenantLink l, IReadOnlyDictionary<string, TenantSeed>? seeds = null)
+    {
+        var d = l.ToDto(seeds);
         feed.Append(l.OrgId, OrgEvents.TenantLinkChanged,
             new TenantLinkChanged(l.Id, l.OrgId, l.FromSeedId, l.FromUnitId, l.ToSeedId, l.ToUnitId, l.State, [.. l.Capabilities],
-                new LinkSettings(l.DefaultVisibility, l.CollectionQuotaBytes), l.RequestedAt, l.DecidedAt, l.RevokedAt),
+                new LinkSettings(l.DefaultVisibility, l.CollectionQuotaBytes), l.RequestedAt, l.DecidedAt, l.RevokedAt,
+                d.FromDeploymentId, d.FromTenantId, d.ToDeploymentId, d.ToTenantId),
             OrgEvents.LinkSubject(l.Id));
+    }
 }

@@ -7,6 +7,8 @@ that asks) connects to a unit of another (`toSeedId`, `toUnitId`, the side that 
 **capabilities** say what the From tenant may do with the To tenant, and its **settings** tune it. The first users are
 the Archiving module (a publication deposits into and reads from the central archive) and Storage (quotas).
 
+A link also carries the platform's own ids of the two tenants: `fromDeploymentId`, `fromTenantId`, `toDeploymentId` and `toTenantId` (the values of a token's tenant claim and of a deployment's seeds). Compare these, not the seed ids, with your own tenant. They are null for a link an older Organization service wrote, until it changes.
+
 ## States
 
 ```
