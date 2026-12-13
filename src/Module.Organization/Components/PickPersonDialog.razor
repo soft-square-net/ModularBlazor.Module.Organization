@@ -109,7 +109,7 @@
                 </span>
                 @if (person.Email is { } email)
                 {
-                  <span class="mud-lookup-picker__cell og-picker__email" dir="ltr">@email</span>
+                  <span class="mud-lookup-picker__cell og-picker__email" dir="ltr" title="@email">@email</span>
                 }
                 @if (person.Status == Suspended)
                 {

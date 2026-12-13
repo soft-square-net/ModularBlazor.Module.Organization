@@ -99,11 +99,24 @@
 .og-picker__unit { flex: 2 1 220px; margin: 0; }
 .og-picker__position { flex: 1 1 160px; margin: 0; }
 .og-picker__subunits { margin-block-end: 8px; }
-.og-picker__row { align-items: center; }
+/* A person row: the radio or checkbox, the name over the unit, the email address, the mark. MudTail lays a picker row out
+   as a subgrid of the results table (.mud-lookup-picker__grid); these rows have no such table, so each is its own grid. */
+.og-picker__people .og-picker__row { display: grid; grid-template-columns: auto minmax(0, 1fr) fit-content(45%) auto;
+  align-items: center; column-gap: 10px; row-gap: 2px; padding-inline: 12px; }
+.og-picker__row > input { grid-area: 1 / 1; margin: 0; }
 .og-picker__row--disabled { opacity: .6; cursor: not-allowed; }
-.og-picker__who { display: flex; flex-direction: column; min-inline-size: 0; flex: 1 1 auto; }
-.og-picker__email { color: var(--mud-palette-text-secondary); }
+.og-picker__who { grid-area: 1 / 2; display: flex; flex-direction: column; min-inline-size: 0; overflow-wrap: anywhere; }
+/* A name is isolated (bdi) and reads in its own direction, but starts where the row starts. */
+.og-picker__who > bdi { align-self: flex-start; max-inline-size: 100%; }
+.og-picker__email { grid-area: 1 / 3; color: var(--mud-palette-text-secondary); overflow: hidden; text-overflow: ellipsis; }
 .og-picker__mark { font-size: .75rem; color: var(--mud-palette-text-secondary); margin-inline-start: 4px; }
+.og-picker__row > .og-picker__mark { grid-area: 1 / 4; }
+/* Narrow (a dialog on a phone): the email address goes under the name. */
+@container (max-width: 480px) {
+  .og-picker__people .og-picker__row { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .og-picker__row > .og-picker__email { grid-area: 2 / 2; justify-self: start; max-inline-size: 100%; }
+  .og-picker__row > .og-picker__mark { grid-area: 1 / 3; }
+}
 
 /* A user field with the "other identity" boxes (Orgs: customer admins; People: a new person). */
 .og-identity { display: flex; flex-direction: column; gap: 4px; }
