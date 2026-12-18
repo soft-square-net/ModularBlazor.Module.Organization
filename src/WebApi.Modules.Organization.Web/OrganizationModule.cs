@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using soft.square.net.WebApi.Contracts;
 using soft.square.net.WebApi.Contracts.Live;
+using soft.square.net.WebApi.Contracts.Providers;
 using soft.square.net.WebApi.Modules.Organization.Web.Configurations;
 
 namespace soft.square.net.WebApi.Modules.Organization.Web;
@@ -54,6 +55,8 @@ public sealed class OrganizationModule : IRuntimeModule
             ["Organization:FeedPageSize"] = "200"
         },
         Permissions = OrganizationPermissions.All,
+        // Rights here are the central service's own data: the host asks before it hides the menu from someone without grants.
+        Providers = [new ModuleProvider(ProviderContracts.ModuleAccess, MenuAccess.Key)],
         // unit:{id} topics: the platform's unit topics, provided by this module (the only one that declares the kind).
         // Subscribers need org.read on the unit or one of its ancestors (UnitLiveScopes gives the ancestors).
         // organization:org:{orgId:N} (OrgLiveTopic): a nudge after any change of the org; org.read on org:{id} or on

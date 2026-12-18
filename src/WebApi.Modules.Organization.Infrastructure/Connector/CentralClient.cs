@@ -28,15 +28,20 @@ public sealed class CentralHttp : IDisposable
             BaseAddress = baseUrl,
             Timeout = TimeSpan.FromSeconds(60)
         };
+        AsCaller = new HttpClient(_sockets, disposeHandler: false) { BaseAddress = baseUrl, Timeout = TimeSpan.FromSeconds(10) };
     }
 
     public HttpClient Client { get; }
+
+    /// <summary>The same address without the connector's token: for a call made as a signed-in user, with their header.</summary>
+    public HttpClient AsCaller { get; }
 
     public ServiceTokens Tokens { get; }
 
     public void Dispose()
     {
         Client.Dispose();
+        AsCaller.Dispose();
         Tokens.Dispose();
         _sockets.Dispose();
     }

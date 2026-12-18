@@ -88,6 +88,7 @@ public sealed class LookupHarness : ILookupBuilder
         public ILookupDefinitionBuilder<T> Permission(string permission) { RequiredPermission = permission; return this; }
         public ILookupDefinitionBuilder<T> Label(string label, string? description = null) => this;
         public ILookupDefinitionBuilder<T> Source(Func<IServiceProvider, IQueryable<T>> source) { SourceFactory = source; return this; }
+        public ILookupDefinitionBuilder<T> FoldArabic() => this;
 
         void ILookupCheck.Check(string name, IReadOnlySet<string> permissions)
         {
