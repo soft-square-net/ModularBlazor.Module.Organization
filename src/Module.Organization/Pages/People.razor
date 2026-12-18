@@ -3,6 +3,7 @@
 @using Microsoft.JSInterop
 @using soft.square.net.ModularBlazor.Abstractions.Auth
 @inject ICurrentUserService Users
+@inject IUserSearchService Members
 @inject IJSRuntime JS
 
 @*
@@ -61,7 +62,7 @@
               var chosen = _personId == person.Id;
               <li @key="person.Id" class="og-list__item @(chosen ? "is-selected" : "")">
                 <button type="button" class="og-list__main" role="option" aria-selected="@(chosen ? "true" : "false")" @onclick="() => SelectPerson(person.Id)">
-                  <span class="mud-typography-body1">@person.DisplayName</span>
+                  <span class="mud-typography-body1">@NameOf(person)</span>
                   <span class="mud-typography-caption og-muted" dir="ltr">@(person.Email ?? person.Subject)</span>
                   @if (person.Employee is { } e)
                   {
@@ -183,7 +184,12 @@
         }
         <div class="mud-input-control">
           <label class="mud-input-label" for="og-p-name">@L["Display name"]<span class="mud-required"> *</span></label>
-          <div class="mud-input-wrapper"><input id="og-p-name" class="mud-input-slot" dir="auto" @bind="p.DisplayName" maxlength="200" /></div>
+          <div class="mud-input-wrapper"><input id="og-p-name" class="mud-input-slot" dir="auto" @bind="p.DisplayName" maxlength="200"
+                                                readonly="@(AccountName(p.Issuer, p.Subject) is not null)" /></div>
+          @if (AccountName(p.Issuer, p.Subject) is not null)
+          {
+            <div class="mud-input-helper-text">@L["The name comes from the user's account."]</div>
+          }
         </div>
         <div class="mud-input-control">
           <label class="mud-input-label" for="og-p-mail">@L["Email"]</label>
@@ -421,11 +427,11 @@
 
   private IReadOnlyList<PersonDto> FilteredPersons =>
     [.. _persons.Where(p => string.IsNullOrWhiteSpace(_q)
-        || p.DisplayName.Contains(_q.Trim(), StringComparison.CurrentCultureIgnoreCase)
+        || NameOf(p).Contains(_q.Trim(), StringComparison.CurrentCultureIgnoreCase)
         || (p.Email ?? "").Contains(_q.Trim(), StringComparison.OrdinalIgnoreCase)
         || p.Subject.Contains(_q.Trim(), StringComparison.OrdinalIgnoreCase)
         || (p.Employee?.EmployeeNumber ?? "").Contains(_q.Trim(), StringComparison.OrdinalIgnoreCase))
-      .OrderBy(p => p.DisplayName, StringComparer.CurrentCultureIgnoreCase)];
+      .OrderBy(p => NameOf(p), StringComparer.CurrentCultureIgnoreCase)];
 
   private IReadOnlyList<MembershipDto> VisibleMemberships =>
     [.. _memberships.Where(m => (_personId is null || m.PersonId == _personId) && (_unitId is null || m.UnitId == _unitId))
@@ -470,6 +476,7 @@
       _memberships = await memberships;
       _positions = await positions;
       _tree = UnitTree.Build(await units, await types);
+      await LoadAccountNamesAsync();
     }, toast: false);
     await LoadRightsAsync(org, [.. _tree?.All().Select(n => n.Unit) ?? []], _persons, _memberships, _positions);
   }
@@ -478,7 +485,25 @@
 
   private void UnitChanged(ChangeEventArgs e) => _unitId = Guid.TryParse(e.Value?.ToString(), out var id) ? id : null;
 
-  private string PersonName(Guid id) => _persons.FirstOrDefault(p => p.Id == id)?.DisplayName ?? id.ToString("N")[..8];
+  private string PersonName(Guid id) => _persons.FirstOrDefault(p => p.Id == id) is { } person ? NameOf(person) : id.ToString("N")[..8];
+
+  // The account owns the display name: members of this tenant are shown by the identity service's, and saving one
+  // stores it as the org's copy (which others see where this tenant's accounts are not known).
+  private readonly Dictionary<string, string> _accountNames = new(StringComparer.Ordinal);
+
+  private string? AccountName(string issuer, string subject) =>
+      string.Equals(issuer, Caller.Issuer, StringComparison.OrdinalIgnoreCase) ? _accountNames.GetValueOrDefault(subject) : null;
+
+  private string NameOf(PersonDto person) => AccountName(person.Issuer, person.Subject) ?? person.DisplayName;
+
+  private async Task LoadAccountNamesAsync()
+  {
+    var ids = _persons.Where(p => string.Equals(p.Issuer, Caller.Issuer, StringComparison.OrdinalIgnoreCase))
+        .Select(p => p.Subject).Distinct(StringComparer.Ordinal);
+    foreach (var chunk in ids.Chunk(100))
+      foreach (var (id, user) in await Members.ResolveAsync(chunk))
+        if (!string.IsNullOrWhiteSpace(user.DisplayName)) _accountNames[id] = user.DisplayName;
+  }
 
   private string UnitName(Guid id) => _tree?.Find(id)?.Unit is { } u ? Name(u.NameEn, u.NameAr) : id.ToString("N")[..8];
 
@@ -494,7 +519,7 @@
       ? new PersonForm { Issuer = Caller.Issuer ?? "" }
       : new PersonForm
       {
-        Id = person.Id, Version = person.Version, Issuer = person.Issuer, Subject = person.Subject, DisplayName = person.DisplayName,
+        Id = person.Id, Version = person.Version, Issuer = person.Issuer, Subject = person.Subject, DisplayName = NameOf(person),
         Email = person.Email, IsEmployee = person.Employee is not null, EmployeeNumber = person.Employee?.EmployeeNumber,
         JobTitle = person.Employee?.JobTitle, HiredOn = person.Employee?.HiredOn?.Date,
       };
@@ -535,7 +560,8 @@
   private void Prefill(PersonForm p, UserItem person)
   {
     p.Issuer = Caller.Issuer ?? string.Empty;
-    if (string.IsNullOrWhiteSpace(p.DisplayName)) p.DisplayName = person.DisplayName;
+    _accountNames[person.UserId] = person.DisplayName;
+    p.DisplayName = person.DisplayName;
     if (string.IsNullOrWhiteSpace(p.Email) && person.Email is { Length: > 0 } email) p.Email = email;
   }
 

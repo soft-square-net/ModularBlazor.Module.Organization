@@ -218,6 +218,30 @@
         }
       }
     },
+    "/api/organization/me/memberships": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "The caller's current memberships in every org where they are a person, with the job title of their employee profile.",
+        "operationId": "Organization_ListMyMemberships",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MyMembershipDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/organization/orgs/{orgId}/unit-types": {
       "get": {
         "tags": [
@@ -2589,6 +2613,82 @@
           }
         }
       },
+      "MyMembershipDto": {
+        "required": [
+          "id",
+          "orgId",
+          "orgNameEn",
+          "orgNameAr",
+          "unitId",
+          "unitNameEn",
+          "unitNameAr",
+          "positionNameEn",
+          "positionNameAr",
+          "jobTitle",
+          "primary",
+          "from",
+          "to"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orgId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orgNameEn": {
+            "type": "string"
+          },
+          "orgNameAr": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "unitNameEn": {
+            "type": "string"
+          },
+          "unitNameAr": {
+            "type": "string"
+          },
+          "positionNameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "positionNameAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "jobTitle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "primary": {
+            "type": "boolean"
+          },
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "OrgAdminDto": {
         "required": [
           "issuer",
@@ -3586,6 +3686,9 @@
   "tags": [
     {
       "name": "Orgs"
+    },
+    {
+      "name": "Me"
     },
     {
       "name": "Unit types"

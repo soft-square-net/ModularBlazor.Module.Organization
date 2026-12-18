@@ -30,6 +30,7 @@ public sealed class OrganizationRoutes : ICarterModule
             .AddEndpointFilter<OrganizationProblemsFilter>();
 
         OrgEndpoints.Map(central.MapGroup("/orgs").WithTags("Orgs"));
+        MeEndpoints.Map(central.MapGroup("/me").WithTags("Me"));
         var org = central.MapGroup("/orgs/{orgId:guid}");
         UnitTypeEndpoints.Map(org.MapGroup("/unit-types").WithTags("Unit types"));
         UnitEndpoints.Map(org.MapGroup("/units").WithTags("Units"));

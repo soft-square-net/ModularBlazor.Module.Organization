@@ -1,3 +1,4 @@
+using soft.square.net.WebApi.Contracts.Security;
 using soft.square.net.Organization.Contracts;
 using soft.square.net.WebApi.Contracts.Tenancy;
 using soft.square.net.WebApi.Modules.Organization.UseCases;
@@ -171,7 +172,7 @@ public sealed class LocalQueryTests
         directory.GetAsync(UnitId, Arg.Any<CancellationToken>()).Returns(Unit);
         directory.MembersOfAsync(UnitId, Arg.Any<CancellationToken>()).Returns([]);
         var access = Substitute.For<IAccessScopes>();
-        var handler = new GetLocalMembersHandler(directory, access);
+        var handler = new GetLocalMembersHandler(directory, access, Substitute.For<IUserNames>());
 
         (await handler.Handle(new GetLocalMembersQuery(UnitId), CancellationToken.None)).Status.ShouldBe(ResultStatus.Forbidden);
 

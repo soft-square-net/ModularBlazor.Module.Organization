@@ -1,4 +1,5 @@
 using soft.square.net.ModularBlazor.Abstractions;
+using soft.square.net.ModularBlazor.Abstractions.Shell;
 
 // Default settings of this client module: read by the WebApi's client-modules core module when the file is uploaded.
 // Open to every signed-in user: what each one may do is decided by the central Organization service from its own data
@@ -11,6 +12,9 @@ using soft.square.net.ModularBlazor.Abstractions;
 [assembly: ClientModule(Name = "Organization", Layout = "default", RoutePrefixes = new[] { "organization" },
     Dependencies = new[] { "WebApi.Modules.Organization.Client" }, Styles = new[] { "organization.css" },
     NavTitle = "Organization", NavHref = "organization", NavOrder = 50)]
+
+// The user's own place in their organisations, on the host's "My account" page.
+[assembly: ProfileSection("job", "Job and units", typeof(soft.square.net.Module.Organization.Components.JobAndUnits), Order = 20)]
 
 // The menu (it replaces the NavTitle entry): one group with the org list first and a link per page. The per-org pages
 // open on the org used last in the session, or the only one, else they ask for one.
