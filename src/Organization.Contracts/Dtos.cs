@@ -49,6 +49,12 @@ public sealed record EmployeeProfileDto(string? EmployeeNumber, string? JobTitle
 public sealed record PersonDto(
     Guid Id, Guid OrgId, string Issuer, string Subject, string DisplayName, string? Email, EmployeeProfileDto? Employee, int Version);
 
+/// <summary>One of the caller's own current memberships (<c>GET /api/organization/me/memberships</c>).</summary>
+/// <param name="JobTitle">From the caller's employee profile in that org; null when there is none.</param>
+public sealed record MyMembershipDto(
+    Guid Id, Guid OrgId, string OrgNameEn, string OrgNameAr, Guid UnitId, string UnitNameEn, string UnitNameAr,
+    string? PositionNameEn, string? PositionNameAr, string? JobTitle, bool Primary, DateTimeOffset From, DateTimeOffset? To);
+
 /// <summary>A person's place in a unit, with a position, between <see cref="From"/> and <see cref="To"/> (open when null).</summary>
 public sealed record MembershipDto(
     Guid Id, Guid OrgId, Guid PersonId, Guid UnitId, Guid? PositionId, string? PositionKey, DateTimeOffset From, DateTimeOffset? To, bool Primary);

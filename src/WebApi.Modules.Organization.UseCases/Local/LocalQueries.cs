@@ -51,7 +51,7 @@ public sealed class ListLocalLinksHandler(IUnitDirectory directory) : IQueryHand
 
 public sealed record GetLocalMembersQuery(Guid UnitId) : IQuery<Result<IReadOnlyList<DirectoryMemberDto>>>;
 
-public sealed class GetLocalMembersHandler(IUnitDirectory directory, IAccessScopes access) : IQueryHandler<GetLocalMembersQuery, Result<IReadOnlyList<DirectoryMemberDto>>>
+public sealed class GetLocalMembersHandler(IUnitDirectory directory, IAccessScopes access, IUserNames names) : IQueryHandler<GetLocalMembersQuery, Result<IReadOnlyList<DirectoryMemberDto>>>
 {
     public async ValueTask<Result<IReadOnlyList<DirectoryMemberDto>>> Handle(GetLocalMembersQuery query, CancellationToken ct)
     {
@@ -59,6 +59,23 @@ public sealed class GetLocalMembersHandler(IUnitDirectory directory, IAccessScop
         if (unit is null) return Result.NotFound($"This tenant has no unit {query.UnitId}.");
         if (!await access.HasPermissionAsync(OrganizationPermissions.Read, UnitScopes.For(unit.Path), ct))
             return Result.Forbidden($"Reading the members of this unit needs {OrganizationPermissions.Read} on it or above it.");
-        return Result.Success(await directory.MembersOfAsync(query.UnitId, ct));
+        return Result.Success(await WithAccountNamesAsync(await directory.MembersOfAsync(query.UnitId, ct), ct));
+    }
+
+    /// <summary>
+    /// The account owns the display name, so the tenant's members are shown by the identity service's. Anyone it does not
+    /// name (and everyone, when it can not be asked) keeps the replica's copy.
+    /// </summary>
+    private async Task<IReadOnlyList<DirectoryMemberDto>> WithAccountNamesAsync(IReadOnlyList<DirectoryMemberDto> members, CancellationToken ct)
+    {
+        var known = new Dictionary<string, string>(StringComparer.Ordinal);
+        try
+        {
+            foreach (var ids in members.Select(m => m.Subject).Distinct(StringComparer.Ordinal).Chunk(IUserNames.MaxIds))
+                foreach (var name in await names.ResolveAsync(ids, ct))
+                    known[name.UserId] = name.DisplayName;
+        }
+        catch (Exception e) when (e is UserNamesUnavailableException or UnauthorizedAccessException) { }
+        return [.. members.Select(m => known.TryGetValue(m.Subject, out var name) ? m with { DisplayName = name } : m)];
     }
 }

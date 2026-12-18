@@ -38,6 +38,23 @@ public sealed class IdentityAccounts(HttpClient identity)
 
     private static string MembersUrl(string tenant) => $"api/admin/tenants/{Uri.EscapeDataString(tenant)}/members";
 
+    /// <summary>The caller's job title on their account in <paramref name="tenant"/>; null when there is none to read.</summary>
+    public async Task<string?> MyJobTitleAsync(string tenant, CancellationToken ct = default)
+    {
+        try
+        {
+            using var response = await identity.GetAsync($"api/account/me/tenants/{Uri.EscapeDataString(tenant)}", ct);
+            if (!response.IsSuccessStatusCode) return null;
+            return (await response.Content.ReadFromJsonAsync<MyMember>(Json, ct))?.JobTitle;
+        }
+        catch (Exception e) when (e is HttpRequestException or JsonException or NotSupportedException)
+        {
+            return null;
+        }
+    }
+
+    private sealed record MyMember(string? JobTitle);
+
     /// <summary>Whether the caller may create accounts in <paramref name="tenant"/>; false too when the service can not be reached.</summary>
     public async Task<bool> CanInviteAsync(string tenant, CancellationToken ct = default)
     {

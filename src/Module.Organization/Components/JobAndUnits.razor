@@ -1,0 +1,75 @@
+@inherits OrganizationPageBase
+@using soft.square.net.ModularBlazor.Abstractions.Auth
+@inject ICurrentUserService CurrentUser
+
+@*
+  The "Job and units" section of the account page (ProfileSection): the signed-in user's own current memberships, read
+  from the central service. Read only: an org's administrators keep them on People. The job title is the
+  Organization's; an org without one shows the account's (the identity service), the fallback.
+*@
+
+@if (Error is not null)
+{
+  <p class="mud-typography mud-typography-body2" role="alert">@Error</p>
+}
+else if (_mine is null)
+{
+  <p class="mud-typography mud-typography-body2" role="status">@L["Loading…"]</p>
+}
+else if (_mine.Count == 0)
+{
+  <p class="mud-typography mud-typography-body2">@L["You have no current place in an organization."]</p>
+}
+else
+{
+  @foreach (var org in _mine.GroupBy(m => m.OrgId))
+  {
+    var first = org.First();
+    <h3 class="mud-typography mud-typography-subtitle1"><bdi>@Name(first.OrgNameEn, first.OrgNameAr)</bdi></h3>
+    var title = string.IsNullOrEmpty(first.JobTitle) ? _accountTitle : first.JobTitle;
+    @if (!string.IsNullOrEmpty(title))
+    {
+      <p class="mud-typography mud-typography-body2">@L["Job title"]: <bdi>@title</bdi></p>
+    }
+    <ul>
+      @foreach (var m in org)
+      {
+        <li @key="m.Id">
+          <bdi>@Name(m.UnitNameEn, m.UnitNameAr)</bdi>
+          @if (!string.IsNullOrEmpty(m.PositionNameEn) || !string.IsNullOrEmpty(m.PositionNameAr))
+          {
+            <span> · <bdi>@Name(m.PositionNameEn, m.PositionNameAr)</bdi></span>
+          }
+          @if (m.Primary && org.Count() > 1)
+          {
+            <span> (@L["primary"])</span>
+          }
+        </li>
+      }
+    </ul>
+  }
+}
+
+@code {
+  private List<MyMembershipDto>? _mine;
+
+  private string? _accountTitle;
+
+  protected override async Task OnInitializedAsync()
+  {
+    await base.OnInitializedAsync();
+    await RunAsync(async () =>
+    {
+      var mine = (await Api.ListMyMembershipsAsync()).ToList();
+      if (mine.Any(m => string.IsNullOrEmpty(m.JobTitle))) _accountTitle = await AccountJobTitleAsync();
+      _mine = mine;
+    }, toast: false);
+  }
+
+  private async Task<string?> AccountJobTitleAsync()
+  {
+    var tenant = (await CurrentUser.GetUserInfoAsync())?.Tenant;
+    if (string.IsNullOrEmpty(tenant)) return null;
+    return await new IdentityAccounts(HttpClients.CreateClient(HttpClientNames.Identity)).MyJobTitleAsync(tenant);
+  }
+}

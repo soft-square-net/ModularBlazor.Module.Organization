@@ -4,6 +4,16 @@ using soft.square.net.WebApi.Modules.Organization.UseCases.Positions;
 
 namespace soft.square.net.WebApi.Modules.Organization.Web.Endpoints;
 
+/// <summary>/me: the caller's own data, across orgs.</summary>
+public static class MeEndpoints
+{
+    public static void Map(IEndpointRouteBuilder me) =>
+        me.MapGet("/memberships", async Task<Results<Ok<IReadOnlyList<MyMembershipDto>>, ProblemHttpResult>> (ISender sender, CancellationToken ct) =>
+                (await sender.Send(new MyMembershipsQuery(), ct)).ToOkResult())
+            .WithName("Organization_ListMyMemberships")
+            .WithSummary("The caller's current memberships in every org where they are a person, with the job title of their employee profile.");
+}
+
 /// <summary>/orgs/{orgId}/persons.</summary>
 public static class PersonEndpoints
 {

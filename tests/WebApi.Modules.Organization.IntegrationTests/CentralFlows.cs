@@ -95,6 +95,31 @@ public sealed class CentralFlows : IDisposable
     }
 
     [Fact]
+    public async Task APersonReadsTheirOwnCurrentMembershipsAndNobodyElses()
+    {
+        var org = await CreateOrgAsync();
+        var sector = await AddUnitAsync(org.Id, org.RootUnitId, "sector", "News");
+        var mine = await AddPersonAsync(org.Id, "me");
+        var other = await AddPersonAsync(org.Id, "someone-else");
+        var manager = (await _db.Run<ListPositionsHandler, Result<IReadOnlyList<PositionDto>>>(Db.PlatformAdmin,
+            h => h.Handle(new ListPositionsQuery(org.Id), Ct))).Value.Single(p => p.Key == PositionDefinition.ManagerKey);
+        Task<Result<MembershipDto>> Add(Guid personId, Guid unitId, DateTimeOffset? from = null, DateTimeOffset? to = null) =>
+            _db.Run<CreateMembershipHandler, Result<MembershipDto>>(Db.PlatformAdmin,
+                h => h.Handle(new CreateMembershipCommand(org.Id, new CreateMembershipRequest(personId, unitId, manager.Id, From: from, To: to)), Ct));
+        var current = (await Add(mine.Id, sector.Id)).Value;
+        await Add(mine.Id, org.RootUnitId, new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2001, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        await Add(other.Id, sector.Id);
+
+        Task<Result<IReadOnlyList<MyMembershipDto>>> ReadAs(TestCaller caller) =>
+            _db.Run<MyMembershipsHandler, Result<IReadOnlyList<MyMembershipDto>>>(caller, h => h.Handle(new MyMembershipsQuery(), Ct));
+
+        var own = (await ReadAs(Db.User("me"))).Value;
+        own.Single().Id.ShouldBe(current.Id);
+        (own.Single().UnitNameEn, own.Single().PositionNameEn).ShouldBe(("News", manager.NameEn));
+        (await ReadAs(Db.User("a-stranger"))).Value.ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task ManagersManageTheirSubtreeOnly()
     {
         var org = await CreateOrgAsync();

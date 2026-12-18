@@ -332,5 +332,9 @@
   "Link accepted.": "تم قبول الرابط.",
   "Link saved.": "تم حفظ الرابط.",
   "Link declined.": "تم رفض الرابط.",
-  "Link revoked. What it allowed has stopped.": "تم إلغاء الرابط. توقّف كل ما كان يتيحه."
+  "Link revoked. What it allowed has stopped.": "تم إلغاء الرابط. توقّف كل ما كان يتيحه.",
+  "Job and units": "الوظيفة والوحدات",
+  "You have no current place in an organization.": "لا يوجد لك موضع حالي في أي مؤسسة.",
+  "primary": "الأساسية",
+  "The name comes from the user's account.": "الاسم مأخوذ من حساب المستخدم."
 }

@@ -77,6 +77,7 @@ Callers with a tenant the central deployment knows, or with none, are authorized
 | Route | What |
 | --- | --- |
 | `GET/POST /orgs`, `GET/PUT /orgs/{orgId}`, `PUT /orgs/{orgId}/admins` | orgs you can see; create (platform admins: seeds the unit types, positions and root unit) |
+| `GET /me/memberships` | the caller's own current memberships in every org, with the job title of their employee profile |
 | `GET/POST /orgs/{orgId}/unit-types` | the unit types and which types each may sit under |
 | `GET/POST /orgs/{orgId}/units`, `GET/PUT/DELETE .../units/{unitId}`, `POST .../move`, `GET .../tenant` | the tree; a Section holds at least one Taxonomies term id (Content's categories point to terms), or `*` alone for all categories ([docs](docs/en/categories.md)); moving rebases the subtree; `tenant` is the unit's owning tenant seed |
 | `GET/POST /orgs/{orgId}/persons`, `PUT .../persons/{personId}` | people (identity issuer and subject, optional employee profile) |
@@ -257,6 +258,12 @@ publishes the packages to the soft-square-net GitHub Packages feed. A tag that d
 
 ### 1.0.0-preview.3 (not released yet)
 
+- **"Job and units" on My account.** A section on the host's account page lists the signed-in user's own current places
+  (org, unit, position, job title), from the new `GET me/memberships`. Needs platform **1.0.0-preview.41** or later.
+- **Names and job titles.** The user's account (the identity service) owns the display name: the People page, the people
+  picker and `local/units/{id}/members` show it for the current tenant's members, and the stored `Person.DisplayName` is
+  the fallback for everyone else (saving a member on People refreshes it). Organization owns the job title; where it has
+  none, the account page section shows the account's. The people search by name still matches the stored copy.
 - **Tenant link capabilities** (Archiving Central A4). A link now carries `capabilities` (`archive.deposit`, `archive.read`)
   and settings (`defaultVisibility`, `collectionQuotaBytes`), and can be requested, accepted (with fewer capabilities),
   declined, changed and revoked through the API and the **Tenant links** page, with the new permission

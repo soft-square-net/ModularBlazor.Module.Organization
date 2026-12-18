@@ -102,7 +102,9 @@ public sealed class SearchLocalPeopleHandler(IUnitDirectory units, IPeopleDirect
             var status = member is null ? LocalPersonStatus.NoAccount
                 : string.Equals(member.Status, UserStatuses.Suspended, StringComparison.OrdinalIgnoreCase) ? LocalPersonStatus.Suspended
                 : LocalPersonStatus.Active;
-            return new LocalPersonDto(r.Subject, r.DisplayName, members.EmailsIncluded ? member?.Email : null, status,
+            // The account owns the display name (the identity service); the replica's copy is for people without one here.
+            var name = member?.DisplayName is { Length: > 0 } account ? account : r.DisplayName;
+            return new LocalPersonDto(r.Subject, name, members.EmailsIncluded ? member?.Email : null, status,
                 r.UnitId, r.UnitNameEn, r.UnitNameAr, r.PositionKey, r.PositionNameEn, r.PositionNameAr);
         }).ToList();
         return new LocalPeoplePage(items, hasMore, members.EmailsIncluded);
