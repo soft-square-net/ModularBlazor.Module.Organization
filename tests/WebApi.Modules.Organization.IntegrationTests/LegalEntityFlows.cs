@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using soft.square.net.Organization.Contracts;
+using soft.square.net.WebApi.Modules.Organization.Core.LegalEntityAggregate;
 using soft.square.net.WebApi.Modules.Organization.Core.PositionAggregate;
 using soft.square.net.WebApi.Modules.Organization.Infrastructure.Connector;
 using soft.square.net.WebApi.Modules.Organization.IntegrationTests.Data;
@@ -195,6 +196,69 @@ public sealed class LegalEntityFlows : IDisposable
         (await _central.Run<GetLegalEntityHandler, Result<LegalEntityDto>>(Boss, h => h.Handle(new GetLegalEntityQuery(t.Org.Id, "nope"), Ct))).Status.ShouldBe(ResultStatus.NotFound);
     }
 
+    private async Task<OrgUnitDto> DevelopmentUnitAsync(Tree t, string name = "Development", string nameAr = "التطوير")
+    {
+        var unit = (await _central.Run<CreateUnitHandler, Result<OrgUnitDto>>(Db.PlatformAdmin,
+            h => h.Handle(new CreateUnitCommand(t.Org.Id, new CreateUnitRequest(t.Org.RootUnitId, "sector", name, nameAr, null, null, [])), Ct))).Value;
+        var admin = (await _central.Run<ListPositionsHandler, Result<IReadOnlyList<PositionDto>>>(Db.PlatformAdmin, h => h.Handle(new ListPositionsQuery(t.Org.Id), Ct)))
+            .Value.Single(p => p.Key == PositionDefinition.UnitAdminKey);
+        var made = await _central.Run<CreateMembershipHandler, Result<MembershipDto>>(Db.PlatformAdmin,
+            h => h.Handle(new CreateMembershipCommand(t.Org.Id, new CreateMembershipRequest(t.Wafa.Id, unit.Id, admin.Id, Primary: true)), Ct));
+        made.IsSuccess.ShouldBeTrue(string.Join("; ", made.Errors));
+        return unit;
+    }
+
+    [Fact]
+    public async Task TheSignerIsTheHeadOfTheChosenUnitElseOfTheDevelopmentUnitAndStaysOptional()
+    {
+        var t = await BuildAsync();
+
+        // No Development unit and none chosen: no signer, and only the platform-apps check misses it.
+        var none = (await SaveAsync(t, Boss, Full(0))).Value;
+        (none.Signer, none.SignerUnitId).ShouldBe((null, null));
+        LegalEntityCompleteness.Missing(none).ShouldBeEmpty();
+        LegalEntityCompleteness.MissingForPlatformApps(none).ShouldBe([LegalEntityFields.Signer]);
+
+        // A unit named Development appears: the signer is read from its head at once (no re-save needed) ...
+        var dev = await DevelopmentUnitAsync(t);
+        var read = (await GetAsync(t, Boss)).Value;
+        read.Signer.ShouldBe(new SignerDto(t.Wafa.Id, "Wafa Writer", PositionDefinition.UnitAdminKey, "Unit admin", "مسؤول الوحدة", dev.Id, "Development", "التطوير", SignerUnitRules.Name));
+        read.SignerUnitId.ShouldBeNull();
+        read.Version.ShouldBe(1); // ... and the stored record still shows the old one until saved.
+
+        // Saving stores it, as a new version with the Signer in the audit.
+        var saved = (await SaveAsync(t, Boss, Full(1))).Value;
+        (saved.Version, saved.Signer!.PersonId).ShouldBe((2, t.Wafa.Id));
+        LegalEntityCompleteness.MissingForPlatformApps(saved).ShouldBeEmpty();
+
+        // Choosing a unit wins over the default.
+        var chosen = (await SaveAsync(t, Boss, Full(2) with { SignerUnitId = t.Daily.Id })).Value;
+        chosen.Signer.ShouldBe(new SignerDto(t.Dina.Id, "Dina Daily", PositionDefinition.UnitAdminKey, "Unit admin", "مسؤول الوحدة", t.Daily.Id, "Daily", "اليومية", SignerUnitRules.Chosen));
+        chosen.SignerUnitId.ShouldBe(t.Daily.Id);
+
+        var audit = (await _central.Run<ListLegalEntityAuditHandler, Result<IReadOnlyList<LegalEntityAuditDto>>>(Boss,
+            h => h.Handle(new ListLegalEntityAuditQuery(t.Org.Id, t.Seed.Id), Ct))).Value;
+        audit.Select(a => a.Version).ShouldBe([3, 2, 1]);
+        audit[0].Changes.Select(c => c.Field).ShouldBe([LegalEntityFields.SignerUnitId, LegalEntityFields.Signer], ignoreOrder: true);
+        audit[1].Changes.ShouldBe([new(LegalEntityFields.Signer, null, "Wafa Writer (Development)")]);
+
+        // An unknown unit is refused.
+        (await SaveAsync(t, Boss, Full(3) with { SignerUnitId = Guid.NewGuid() })).Status.ShouldBe(ResultStatus.Invalid);
+    }
+
+    [Fact]
+    public async Task ADevelopmentUnitMarkedByATagBeatsOneOnlyNamedSoAndAUnitWithoutAHeadGivesNoSigner()
+    {
+        var t = await BuildAsync();
+        var named = await DevelopmentUnitAsync(t);
+        var tagged = (await _central.Run<CreateUnitHandler, Result<OrgUnitDto>>(Db.PlatformAdmin,
+            h => h.Handle(new CreateUnitCommand(t.Org.Id, new CreateUnitRequest(t.Org.RootUnitId, "sector", "Platform", "المنصة", ["Development"], null, [])), Ct))).Value;
+
+        var read = (await GetAsync(t, Boss)).Value;
+        (read.Signer, read.SignerUnitId).ShouldBe((null, null)); // the tagged unit is found first, and it has no head
+        named.Id.ShouldNotBe(tagged.Id);
+    }
+
     [Fact]
     public async Task EachSaveIsAFeedEntryAndTheTenantsReplicaAndReaderFollowIt()
     {
@@ -205,6 +269,7 @@ public sealed class LegalEntityFlows : IDisposable
         var before = await new ReplicaLegalEntityReader(_replica.NewContext()).GetAsync(Ct);
         (before!.Version, before.SeedId, before.OrgId).ShouldBe((0, t.Seed.Id, t.Org.Id));
 
+        var dev = await DevelopmentUnitAsync(t);
         await SaveAsync(t, Boss, Full(0, unitId: t.Daily.Id));
         await SaveAsync(t, Boss, Full(1, unitId: t.Daily.Id) with { DisplayNameEn = "Daily" });
         var feed = (await _central.Run<ReadFeedHandler, Result<FeedPage>>(Db.Connector, h => h.Handle(new ReadFeedQuery(t.Org.Id, 0, 100), Ct)))
@@ -218,6 +283,9 @@ public sealed class LegalEntityFlows : IDisposable
         seen.Domains.ShouldBe([new("news.example.com", true), new("www.news.example.com", false)]);
         seen.ResponsiblePerson.ShouldBe(new ResponsiblePersonDto(t.Dina.Id, "Dina Daily", t.Daily.Id, false));
         LegalEntityCompleteness.Missing(seen).ShouldBeEmpty();
+        seen.SignerUnitId.ShouldBeNull();
+        seen.Signer.ShouldBe(new SignerDto(t.Wafa.Id, "Wafa Writer", PositionDefinition.UnitAdminKey, "Unit admin", "مسؤول الوحدة", dev.Id, "Development", "التطوير", SignerUnitRules.Name));
+        LegalEntityCompleteness.MissingForPlatformApps(seen).ShouldBeEmpty();
         // Syncing again changes nothing.
         await _replica.SyncAsync(binding, Ct);
         (await new ReplicaLegalEntityReader(_replica.NewContext()).GetAsync(Ct))!.Version.ShouldBe(2);

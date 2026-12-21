@@ -406,6 +406,8 @@ public sealed class ReplicaSync(
         row.PrimaryDomain = e.PrimaryDomain;
         row.ResponsibleUnitId = e.ResponsibleUnitId;
         row.ResponsiblePersonId = e.ResponsiblePersonId;
+        row.SignerUnitId = e.SignerUnitId;
+        row.SignerJson = e.Signer is null ? null : System.Text.Json.JsonSerializer.Serialize(e.Signer, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
         row.ResolvedPersonId = e.ResponsiblePerson?.PersonId;
         row.ResponsiblePersonName = e.ResponsiblePerson?.DisplayName;
         row.ResolvedUnitId = e.ResponsiblePerson?.UnitId;

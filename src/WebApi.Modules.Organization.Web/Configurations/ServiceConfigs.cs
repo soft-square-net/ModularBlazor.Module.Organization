@@ -38,6 +38,7 @@ public static class ServiceConfigs
             services.AddScoped<LinkDecisions>();
             services.AddScoped<LegalEntityScope>();
             services.AddScoped<LegalEntityResponsible>();
+            services.AddScoped<LegalEntitySigner>();
             services.AddScoped<IModuleAccessCheck, CentralAccessCheck>();
         }
         services.AddConnector(options);

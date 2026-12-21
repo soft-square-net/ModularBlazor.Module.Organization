@@ -53,22 +53,60 @@ public sealed class LegalEntityResponsible(
             return Result<LegalEntity.Resolved?>.Success(new LegalEntity.Resolved(chosen.Id, chosen.DisplayName, unit.Id, IsOverride: true));
         }
 
-        var members = await memberships.ListAsync(new MembershipsSpec(org.Id, unitId: unit.Id), ct);
+        var head = await HeadOfAsync(org.Id, unit.Id, ct);
+        return Result<LegalEntity.Resolved?>.Success(head is null ? null : new LegalEntity.Resolved(head.Value.Person.Id, head.Value.Person.DisplayName, unit.Id, IsOverride: false));
+    }
+
+    /// <summary>The head of a unit (see <see cref="UnitHeads"/>) and the position they head it by; null when it has none.</summary>
+    public async Task<(Person Person, PositionDefinition? Position)?> HeadOfAsync(Guid orgId, Guid unitId, CancellationToken ct)
+    {
+        var members = await memberships.ListAsync(new MembershipsSpec(orgId, unitId: unitId), ct);
         var withPosition = members.Where(m => m.PositionId is not null).ToList();
         var byId = withPosition.Count == 0
             ? new Dictionary<Guid, PositionDefinition>()
             : (await positions.ListAsync(new PositionsByIdsSpec([.. withPosition.Select(m => m.PositionId!.Value).Distinct()]), ct)).ToDictionary(p => p.Id);
-        var head = UnitHeads.Pick(withPosition.Select(m => new UnitHeads.Candidate(m.PersonId, byId.GetValueOrDefault(m.PositionId!.Value)?.Key, m.From, m.To, m.Primary)), clock.GetUtcNow());
-        if (head is null) return Result<LegalEntity.Resolved?>.Success(null);
-        var person = await persons.FirstOrDefaultAsync(new PersonByIdSpec(org.Id, head.Value), ct);
-        return Result<LegalEntity.Resolved?>.Success(person is null ? null : new LegalEntity.Resolved(person.Id, person.DisplayName, unit.Id, IsOverride: false));
+        var head = UnitHeads.PickCandidate(withPosition.Select(m => new UnitHeads.Candidate(m.PersonId, byId.GetValueOrDefault(m.PositionId!.Value)?.Key, m.From, m.To, m.Primary)), clock.GetUtcNow());
+        if (head is null) return null;
+        var person = await persons.FirstOrDefaultAsync(new PersonByIdSpec(orgId, head.Value.PersonId), ct);
+        if (person is null) return null;
+        var position = withPosition.Where(m => m.PersonId == person.Id).Select(m => byId.GetValueOrDefault(m.PositionId!.Value)).FirstOrDefault(p => p?.Key == head.Value.PositionKey);
+        return (person, position);
+    }
+}
+
+/// <summary>
+/// Names the signer of the platform apps' developer terms: the head of the chosen unit, else of the org's Development unit
+/// (<see cref="SignerUnits"/>). Null when there is no such unit or it has no head. An unknown chosen unit is a validation error.
+/// </summary>
+public sealed class LegalEntitySigner(IReadRepository<OrgUnit> units, LegalEntityResponsible heads)
+{
+    public async Task<Result<SignerDto?>> ResolveAsync(Org org, Guid? unitId, CancellationToken ct)
+    {
+        OrgUnit? unit;
+        string rule;
+        if (unitId is { } chosen)
+        {
+            unit = await units.FirstOrDefaultAsync(new UnitByIdSpec(org.Id, chosen), ct);
+            if (unit is null) return Result<SignerDto?>.Invalid(new ValidationError("SignerUnitId", $"There is no unit {chosen} in this org."));
+            rule = SignerUnitRules.Chosen;
+        }
+        else
+        {
+            var found = SignerUnits.Find(await units.ListAsync(new UnitsOfOrgSpec(org.Id), ct));
+            if (found is null) return Result<SignerDto?>.Success(null);
+            (unit, rule) = (found.Value.Unit, found.Value.Rule);
+        }
+
+        if (await heads.HeadOfAsync(org.Id, unit.Id, ct) is not { } head) return Result<SignerDto?>.Success(null);
+        return Result<SignerDto?>.Success(new SignerDto(head.Person.Id, head.Person.DisplayName, head.Position?.Key, head.Position?.NameEn, head.Position?.NameAr,
+            unit.Id, unit.NameEn, unit.NameAr, rule));
     }
 }
 
 /// <summary>A tenant's legal entity; an empty record (version 0) when it was never saved.</summary>
 public sealed record GetLegalEntityQuery(Guid OrgId, string SeedId) : IQuery<Result<LegalEntityDto>>;
 
-public sealed class GetLegalEntityHandler(LegalEntityScope scope, IReadRepository<LegalEntity> entities, LegalEntityResponsible responsible)
+public sealed class GetLegalEntityHandler(LegalEntityScope scope, IReadRepository<LegalEntity> entities, LegalEntityResponsible responsible, LegalEntitySigner signer)
     : IQueryHandler<GetLegalEntityQuery, Result<LegalEntityDto>>
 {
     public async ValueTask<Result<LegalEntityDto>> Handle(GetLegalEntityQuery query, CancellationToken ct)
@@ -83,11 +121,13 @@ public sealed class GetLegalEntityHandler(LegalEntityScope scope, IReadRepositor
             // Nothing saved yet: still say who would be responsible, so the form can show it.
             var empty = LegalEntityDto.Empty(query.SeedId, query.OrgId);
             var head = await responsible.ResolveAsync(found.Value.Rights.Org, null, null, ct);
-            return empty with { ResponsiblePerson = head.IsSuccess ? head.Value?.ToPerson() : null };
+            var sign = await signer.ResolveAsync(found.Value.Rights.Org, null, ct);
+            return empty with { ResponsiblePerson = head.IsSuccess ? head.Value?.ToPerson() : null, Signer = sign.IsSuccess ? sign.Value : null };
         }
         // The head of the unit as of now: saving again makes the replicas show the same person.
         var now = await responsible.ResolveAsync(found.Value.Rights.Org, entity.ResponsibleUnitId, entity.ResponsiblePersonId, ct);
-        return entity.ToDto(now.IsSuccess ? now.Value : null);
+        var signNow = await signer.ResolveAsync(found.Value.Rights.Org, entity.SignerUnitId, ct);
+        return entity.ToDto(now.IsSuccess ? now.Value : null, signNow.IsSuccess ? signNow.Value : null, signNow.IsSuccess);
     }
 }
 
@@ -95,7 +135,7 @@ public sealed class GetLegalEntityHandler(LegalEntityScope scope, IReadRepositor
 public sealed record UpdateLegalEntityCommand(Guid OrgId, string SeedId, UpdateLegalEntityRequest Request) : ICommand<Result<LegalEntityDto>>;
 
 public sealed class UpdateLegalEntityHandler(
-    LegalEntityScope scope, IReadRepository<LegalEntity> entities, IReadRepository<Person> persons, LegalEntityResponsible responsible,
+    LegalEntityScope scope, IReadRepository<LegalEntity> entities, IReadRepository<Person> persons, LegalEntityResponsible responsible, LegalEntitySigner signer,
     IOrgStore store, OrgFeed feed, IOrgAccess access, TimeProvider clock) : ICommandHandler<UpdateLegalEntityCommand, Result<LegalEntityDto>>
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -112,24 +152,26 @@ public sealed class UpdateLegalEntityHandler(
             return Result<LegalEntityDto>.Conflict($"The legal entity is at version {entity?.Version ?? 0}, not {r.Version}; reload it and try again.");
         var who = await responsible.ResolveAsync(found.Value.Rights.Org, r.ResponsibleUnitId, r.ResponsiblePersonId, ct);
         if (!who.IsSuccess) return who.Fail<LegalEntityDto>();
+        var sign = await signer.ResolveAsync(found.Value.Rights.Org, r.SignerUnitId, ct);
+        if (!sign.IsSuccess) return sign.Fail<LegalEntityDto>();
 
         var before = entity?.Version ?? 0;
         LegalEntity saved;
         IReadOnlyList<LegalEntityFieldChange> changes;
         try
         {
-            (saved, changes) = LegalEntity.Apply(entity, command.OrgId, command.SeedId, r, who.Value, access.Caller.Issuer ?? "", access.Caller.Subject ?? "", clock.GetUtcNow());
+            (saved, changes) = LegalEntity.Apply(entity, command.OrgId, command.SeedId, r, who.Value, sign.Value, access.Caller.Issuer ?? "", access.Caller.Subject ?? "", clock.GetUtcNow());
         }
         catch (DomainException e) { return Result<LegalEntityDto>.Invalid(new ValidationError("LegalEntity", e.Message)); }
 
-        if (saved.Version == before) return saved.ToDto(who.Value); // nothing changed: no new version, no audit
+        if (saved.Version == before) return saved.ToDto(who.Value, sign.Value, true); // nothing changed: no new version, no audit
 
         var byName = (await persons.FirstOrDefaultAsync(new PersonByIdentitySpec(command.OrgId, saved.UpdatedByIssuer, saved.UpdatedBySubject), ct))?.DisplayName;
         if (entity is null) store.Add(saved);
         store.Add(LegalEntityAuditEntry.Create(saved, byName, JsonSerializer.Serialize(changes, Json)));
         feed.LegalEntityChanged(saved, found.Value.Root.Path);
         await store.SaveAsync(ct);
-        return saved.ToDto(who.Value);
+        return saved.ToDto(who.Value, sign.Value, true);
     }
 }
 

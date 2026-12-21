@@ -15,6 +15,29 @@ namespace soft.square.net.Organization.Contracts;
 /// </summary>
 public sealed record ResponsiblePersonDto(Guid PersonId, string DisplayName, Guid? UnitId, bool IsOverride);
 
+/// <summary>How the signer's unit was found (<see cref="SignerDto.UnitRule"/>).</summary>
+public static class SignerUnitRules
+{
+    /// <summary>The record names the unit (<c>SignerUnitId</c>).</summary>
+    public const string Chosen = "chosen";
+
+    /// <summary>None chosen: the first unit (shallowest, then by path) tagged, categorised or typed <c>development</c>.</summary>
+    public const string Category = "category";
+
+    /// <summary>None chosen and none marked: the first unit whose name is Development (<c>Development</c> or <c>التطوير</c>).</summary>
+    public const string Name = "name";
+}
+
+/// <summary>
+/// The person who signs for the organization when a platform's developer terms (Meta, Google) are accepted: the head of the
+/// signer unit (the chosen one, else the org's Development unit). Only what a signature page needs: no email address.
+/// The position title is the head's position in that unit (its English and Arabic names). Values are as of the last save.
+/// </summary>
+/// <param name="UnitRule">How the unit was found: one of <see cref="SignerUnitRules"/>.</param>
+public sealed record SignerDto(
+    Guid PersonId, string DisplayName, string? PositionKey, string? PositionTitleEn, string? PositionTitleAr,
+    Guid UnitId, string UnitNameEn, string UnitNameAr, string UnitRule);
+
 /// <summary>One domain of the tenant. Exactly one of a non-empty list is primary (the first, unless another is flagged).</summary>
 public sealed record LegalEntityDomainDto(string Domain, bool IsPrimary);
 
@@ -27,6 +50,8 @@ public sealed record LegalEntityDomainDto(string Domain, bool IsPrimary);
 /// <param name="Domains">The tenant's domains, lowercase, no scheme or path (<c>news.example.com</c>); exactly one is primary when there are any. <see cref="PrimaryDomain"/> is that one: Social hosts the platform-level pages on it.</param>
 /// <param name="ResponsibleUnitId">The unit whose head is responsible; null is the org's root unit (the Organization head).</param>
 /// <param name="ResponsiblePersonId">A person chosen instead of the unit's head; null follows the head.</param>
+/// <param name="SignerUnitId">The unit whose head signs the platform apps' developer terms; null: the org's Development unit (<see cref="SignerDto.UnitRule"/>).</param>
+/// <param name="Signer">The head of that unit; null when no unit is found or it has no head. Not required by <see cref="LegalEntityCompleteness.Missing"/>.</param>
 /// <param name="ContactEmail">A shared role mailbox (<c>legal@</c>, <c>press@</c>), not a person's.</param>
 /// <param name="PrivacyPolicyUrl">https URL of the tenant's privacy policy page; Social may fill it in once it publishes the page.</param>
 /// <param name="Version">0 until first saved; every change adds one. Writes send the version they read.</param>
@@ -38,7 +63,7 @@ public sealed record LegalEntityDto(
     Guid? ResponsibleUnitId, Guid? ResponsiblePersonId, ResponsiblePersonDto? ResponsiblePerson,
     string? ContactEmail, string? ContactPhone,
     string? PrivacyPolicyUrl, string? TermsUrl, string? DataDeletionUrl,
-    int Version, DateTimeOffset? UpdatedAt, string? UpdatedBy)
+    int Version, DateTimeOffset? UpdatedAt, string? UpdatedBy, Guid? SignerUnitId = null, SignerDto? Signer = null)
 {
     /// <summary>The primary domain, or null while there are no domains.</summary>
     public string? PrimaryDomain => Domains?.FirstOrDefault(d => d.IsPrimary)?.Domain;
@@ -55,7 +80,7 @@ public sealed record UpdateLegalEntityRequest(
     Guid? ResponsibleUnitId, Guid? ResponsiblePersonId,
     string? ContactEmail, string? ContactPhone,
     string? PrivacyPolicyUrl, string? TermsUrl, string? DataDeletionUrl,
-    int Version);
+    int Version, Guid? SignerUnitId = null);
 
 /// <summary>One field a change touched, with its values before and after (null: empty).</summary>
 public sealed record LegalEntityFieldChange(string Field, string? Old, string? New);
@@ -87,6 +112,10 @@ public static class LegalEntityFields
     public const string PrivacyPolicyUrl = nameof(PrivacyPolicyUrl);
     public const string TermsUrl = nameof(TermsUrl);
     public const string DataDeletionUrl = nameof(DataDeletionUrl);
+    public const string SignerUnitId = nameof(SignerUnitId);
+
+    /// <summary>The signer (a person), as the audit shows a change of it; also reported by <see cref="LegalEntityCompleteness.MissingForPlatformApps"/> when there is none.</summary>
+    public const string Signer = nameof(Signer);
 
     /// <summary>Reported by <see cref="LegalEntityCompleteness"/> when neither the Arabic nor the English legal name is set.</summary>
     public const string LegalName = nameof(LegalName);
@@ -126,6 +155,17 @@ public static class LegalEntityCompleteness
             if (Blank(entity?.TermsUrl)) missing.Add(LegalEntityFields.TermsUrl);
             if (Blank(entity?.DataDeletionUrl)) missing.Add(LegalEntityFields.DataDeletionUrl);
         }
+        return missing;
+    }
+
+    /// <summary>
+    /// <see cref="Missing"/> plus <see cref="LegalEntityFields.Signer"/> (last) when no signer is named: what a tenant that owns
+    /// platform apps (Facebook, YouTube) needs. The signer stays optional for every other tenant.
+    /// </summary>
+    public static IReadOnlyList<string> MissingForPlatformApps(LegalEntityDto? entity, bool requirePageUrls = false)
+    {
+        var missing = new List<string>(Missing(entity, requirePageUrls));
+        if (entity?.Signer is null) missing.Add(LegalEntityFields.Signer);
         return missing;
     }
 

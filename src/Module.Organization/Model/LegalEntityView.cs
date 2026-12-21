@@ -24,6 +24,9 @@ public sealed class LegalEntityForm
 
     /// <summary>A person chosen instead of the unit's head; null: the head.</summary>
     public Guid? ResponsiblePersonId { get; set; }
+
+    /// <summary>The unit whose head signs the platform apps' developer terms; null: the org's Development unit.</summary>
+    public Guid? SignerUnitId { get; set; }
     public string? ContactEmail { get; set; }
     public string? ContactPhone { get; set; }
     public string? PrivacyPolicyUrl { get; set; }
@@ -47,7 +50,7 @@ public sealed class LegalEntityForm
     {
         SeedId = e.SeedId, Version = e.Version, LegalNameAr = e.LegalNameAr, LegalNameEn = e.LegalNameEn, DisplayNameAr = e.DisplayNameAr,
         DisplayNameEn = e.DisplayNameEn, RegistrationNumber = e.RegistrationNumber, TaxId = e.TaxId, CountryCode = e.CountryCode, Address = e.Address,
-        Domains = [.. (e.Domains ?? []).Select(d => new DomainRow { Domain = d.Domain, IsPrimary = d.IsPrimary })], ResponsibleUnitId = e.ResponsibleUnitId, ResponsiblePersonId = e.ResponsiblePersonId, ContactEmail = e.ContactEmail,
+        Domains = [.. (e.Domains ?? []).Select(d => new DomainRow { Domain = d.Domain, IsPrimary = d.IsPrimary })], ResponsibleUnitId = e.ResponsibleUnitId, ResponsiblePersonId = e.ResponsiblePersonId, SignerUnitId = e.SignerUnitId, ContactEmail = e.ContactEmail,
         ContactPhone = e.ContactPhone, PrivacyPolicyUrl = e.PrivacyPolicyUrl, TermsUrl = e.TermsUrl, DataDeletionUrl = e.DataDeletionUrl,
     };
 
@@ -55,7 +58,7 @@ public sealed class LegalEntityForm
     {
         Version = Version, LegalNameAr = Blank(LegalNameAr), LegalNameEn = Blank(LegalNameEn), DisplayNameAr = Blank(DisplayNameAr),
         DisplayNameEn = Blank(DisplayNameEn), RegistrationNumber = Blank(RegistrationNumber), TaxId = Blank(TaxId), CountryCode = Blank(CountryCode),
-        Address = Blank(Address), Domains = [.. Domains.Where(d => !Empty(d.Domain)).Select(d => new LegalEntityDomainDto { Domain = d.Domain!.Trim(), IsPrimary = d.IsPrimary })], ResponsibleUnitId = ResponsibleUnitId, ResponsiblePersonId = ResponsiblePersonId,
+        Address = Blank(Address), Domains = [.. Domains.Where(d => !Empty(d.Domain)).Select(d => new LegalEntityDomainDto { Domain = d.Domain!.Trim(), IsPrimary = d.IsPrimary })], ResponsibleUnitId = ResponsibleUnitId, ResponsiblePersonId = ResponsiblePersonId, SignerUnitId = SignerUnitId,
         ContactEmail = Blank(ContactEmail), ContactPhone = Blank(ContactPhone), PrivacyPolicyUrl = Blank(PrivacyPolicyUrl), TermsUrl = Blank(TermsUrl),
         DataDeletionUrl = Blank(DataDeletionUrl),
     };
@@ -99,7 +102,7 @@ public static class LegalEntityView
         "LegalName", "DisplayName", "ResponsiblePerson",
         "LegalNameAr", "LegalNameEn", "DisplayNameAr", "DisplayNameEn",
         "RegistrationNumber", "TaxId", "CountryCode", "Address",
-        "Domains", "ResponsibleUnitId", "ResponsiblePersonId", "ContactEmail",
+        "Domains", "ResponsibleUnitId", "ResponsiblePersonId", "SignerUnitId", "Signer", "ContactEmail",
         "ContactPhone", "PrivacyPolicyUrl", "TermsUrl", "DataDeletionUrl",
     ];
 
@@ -120,6 +123,8 @@ public static class LegalEntityView
         "Domains" => "Domains",
         "ResponsibleUnitId" => "Responsible unit",
         "ResponsiblePersonId" => "Responsible person (chosen)",
+        "SignerUnitId" => "Signer unit",
+        "Signer" => "Signer",
         "ContactEmail" => "Contact email",
         "ContactPhone" => "Contact phone",
         "PrivacyPolicyUrl" => "Privacy policy URL",

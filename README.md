@@ -262,7 +262,7 @@ publishes the packages to the soft-square-net GitHub Packages feed. A tag that d
 
 - **Legal entity per tenant** (Social phase S0b). One record per tenant seed with the legal and display names (Arabic and
   English), registration/licence number, tax id, country, address, a list of domains (one primary; `PrimaryDomain` on the read record), a responsible person (the head of the
-  org's root unit or of a chosen press-owner unit, or a picked person), a contact mailbox and phone, and the URLs of the
+  org's root unit or of a chosen press-owner unit, or a picked person), a signer for the platform apps' developer terms (the head of a chosen unit, else of the org's Development unit; optional, `MissingForPlatformApps`), a contact mailbox and phone, and the URLs of the
   privacy, terms and data-deletion pages. Validated, audited (who, when, which fields), saved with a `version`, sent to
   each tenant's replica as `org.legal-entity-changed.v1`. New permissions `org.legal-entity.read` and
   `org.legal-entity.manage` (in the Unit admin position of new orgs; add them to existing positions yourself). Contracts:
