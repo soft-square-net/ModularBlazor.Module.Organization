@@ -2763,6 +2763,23 @@
               "string"
             ]
           },
+          "signerUnitId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "signer": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SignerDto"
+              }
+            ]
+          },
           "primaryDomain": {
             "type": [
               "null",
@@ -3524,6 +3541,60 @@
           }
         }
       },
+      "SignerDto": {
+        "required": [
+          "personId",
+          "displayName",
+          "positionKey",
+          "positionTitleEn",
+          "positionTitleAr",
+          "unitId",
+          "unitNameEn",
+          "unitNameAr",
+          "unitRule"
+        ],
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "positionKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "positionTitleEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "positionTitleAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "unitNameEn": {
+            "type": "string"
+          },
+          "unitNameAr": {
+            "type": "string"
+          },
+          "unitRule": {
+            "type": "string"
+          }
+        }
+      },
       "TenantBindingDto": {
         "required": [
           "kind",
@@ -3977,6 +4048,13 @@
           "version": {
             "type": "integer",
             "format": "int32"
+          },
+          "signerUnitId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },

@@ -13,7 +13,10 @@ public static class UnitHeads
     public readonly record struct Candidate(Guid PersonId, string? PositionKey, DateTimeOffset From, DateTimeOffset? To, bool Primary);
 
     /// <summary>The person id of the head of the unit those <paramref name="memberships"/> belong to, or null.</summary>
-    public static Guid? Pick(IEnumerable<Candidate> memberships, DateTimeOffset now)
+    public static Guid? Pick(IEnumerable<Candidate> memberships, DateTimeOffset now) => PickCandidate(memberships, now)?.PersonId;
+
+    /// <summary>The membership that makes the head (see <see cref="Pick"/>): the person and the position they head by.</summary>
+    public static Candidate? PickCandidate(IEnumerable<Candidate> memberships, DateTimeOffset now)
     {
         var heads = memberships
             .Where(m => m.From <= now && (m.To is null || now < m.To) && m.PositionKey is not null && PositionKeys.Contains(m.PositionKey, StringComparer.Ordinal))
@@ -22,6 +25,6 @@ public static class UnitHeads
             .ThenBy(m => m.From)
             .ThenBy(m => m.PersonId)
             .ToList();
-        return heads.Count == 0 ? null : heads[0].PersonId;
+        return heads.Count == 0 ? null : heads[0];
     }
 }

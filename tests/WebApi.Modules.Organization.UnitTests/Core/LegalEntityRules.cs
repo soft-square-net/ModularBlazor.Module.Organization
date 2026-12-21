@@ -95,7 +95,7 @@ public class LegalEntityRules
     [Fact]
     public void TheFirstSaveCreatesVersionOneAndListsEveryFilledFieldAsChanged()
     {
-        var (entity, changes) = LegalEntity.Apply(null, Guid.NewGuid(), "seed-1", Request(), null, "https://id.test", "admin", Now);
+        var (entity, changes) = LegalEntity.Apply(null, Guid.NewGuid(), "seed-1", Request(), null, null, "https://id.test", "admin", Now);
 
         (entity.Id, entity.Version, entity.CreatedAt, entity.UpdatedAt, entity.UpdatedBySubject).ShouldBe(("seed-1", 1, Now, Now, "admin"));
         (entity.CountryCode, entity.PrimaryDomain).ShouldBe(("EG", "news.example.com"));
@@ -106,7 +106,7 @@ public class LegalEntityRules
     }
 
     private static LegalEntity Save(params LegalEntityDomainDto[] domains) =>
-        LegalEntity.Apply(null, Guid.NewGuid(), "seed-1", Request(domains: domains), null, "https://id.test", "admin", Now).Entity;
+        LegalEntity.Apply(null, Guid.NewGuid(), "seed-1", Request(domains: domains), null, null, "https://id.test", "admin", Now).Entity;
 
     [Fact]
     public void TheFirstDomainIsPrimaryWhenNoneIsFlaggedAndAFlaggedOneWins()
@@ -129,9 +129,9 @@ public class LegalEntityRules
     [Fact]
     public void ALaterSaveListsOnlyWhatChangedWithItsOldAndNewValues()
     {
-        var (entity, _) = LegalEntity.Apply(null, Guid.NewGuid(), "seed-1", Request(), null, "i", "admin", Now);
+        var (entity, _) = LegalEntity.Apply(null, Guid.NewGuid(), "seed-1", Request(), null, null, "i", "admin", Now);
 
-        var (again, changes) = LegalEntity.Apply(entity, entity.OrgId, "seed-1", Request(1, legalEn: "Daily News Company"), null, "i", "other", Now.AddHours(1));
+        var (again, changes) = LegalEntity.Apply(entity, entity.OrgId, "seed-1", Request(1, legalEn: "Daily News Company"), null, null, "i", "other", Now.AddHours(1));
 
         again.ShouldBeSameAs(entity);
         (again.Version, again.UpdatedBySubject, again.UpdatedAt).ShouldBe((2, "other", Now.AddHours(1)));
@@ -141,9 +141,9 @@ public class LegalEntityRules
     [Fact]
     public void ASaveThatChangesNothingKeepsTheVersion()
     {
-        var (entity, _) = LegalEntity.Apply(null, Guid.NewGuid(), "seed-1", Request(), null, "i", "admin", Now);
+        var (entity, _) = LegalEntity.Apply(null, Guid.NewGuid(), "seed-1", Request(), null, null, "i", "admin", Now);
 
-        var (same, changes) = LegalEntity.Apply(entity, entity.OrgId, "seed-1", Request(1), null, "i", "other", Now.AddHours(1));
+        var (same, changes) = LegalEntity.Apply(entity, entity.OrgId, "seed-1", Request(1), null, null, "i", "other", Now.AddHours(1));
 
         changes.ShouldBeEmpty();
         (same.Version, same.UpdatedBySubject).ShouldBe((1, "admin"));
@@ -152,18 +152,18 @@ public class LegalEntityRules
     [Fact]
     public void TheVersionMustBeTheOneRead()
     {
-        var (entity, _) = LegalEntity.Apply(null, Guid.NewGuid(), "seed-1", Request(), null, "i", "admin", Now);
+        var (entity, _) = LegalEntity.Apply(null, Guid.NewGuid(), "seed-1", Request(), null, null, "i", "admin", Now);
 
-        Should.Throw<DomainException>(() => LegalEntity.Apply(entity, entity.OrgId, "seed-1", Request(0), null, "i", "admin", Now));
-        Should.Throw<DomainException>(() => LegalEntity.Apply(null, Guid.NewGuid(), "seed-1", Request(3), null, "i", "admin", Now));
+        Should.Throw<DomainException>(() => LegalEntity.Apply(entity, entity.OrgId, "seed-1", Request(0), null, null, "i", "admin", Now));
+        Should.Throw<DomainException>(() => LegalEntity.Apply(null, Guid.NewGuid(), "seed-1", Request(3), null, null, "i", "admin", Now));
     }
 
     [Fact]
     public void ABrokenFieldRefusesTheWholeSaveAndLeavesTheRecordAlone()
     {
-        var (entity, _) = LegalEntity.Apply(null, Guid.NewGuid(), "seed-1", Request(), null, "i", "admin", Now);
+        var (entity, _) = LegalEntity.Apply(null, Guid.NewGuid(), "seed-1", Request(), null, null, "i", "admin", Now);
 
-        Should.Throw<DomainException>(() => LegalEntity.Apply(entity, entity.OrgId, "seed-1", Request(1, legalEn: "Changed", country: "EGY"), null, "i", "admin", Now));
+        Should.Throw<DomainException>(() => LegalEntity.Apply(entity, entity.OrgId, "seed-1", Request(1, legalEn: "Changed", country: "EGY"), null, null, "i", "admin", Now));
 
         (entity.Version, entity.LegalNameEn, entity.CountryCode).ShouldBe((1, "Daily News Co.", "EG"));
     }
@@ -171,10 +171,10 @@ public class LegalEntityRules
     [Fact]
     public void AChangedResponsiblePersonAloneIsAnewVersionWithNoFieldChanges()
     {
-        var (entity, _) = LegalEntity.Apply(null, Guid.NewGuid(), "seed-1", Request(), new LegalEntity.Resolved(Guid.NewGuid(), "Old Head", null, false), "i", "admin", Now);
+        var (entity, _) = LegalEntity.Apply(null, Guid.NewGuid(), "seed-1", Request(), new LegalEntity.Resolved(Guid.NewGuid(), "Old Head", null, false), null, "i", "admin", Now);
         var newHead = new LegalEntity.Resolved(Guid.NewGuid(), "New Head", null, false);
 
-        var (again, changes) = LegalEntity.Apply(entity, entity.OrgId, "seed-1", Request(1), newHead, "i", "admin", Now.AddDays(1));
+        var (again, changes) = LegalEntity.Apply(entity, entity.OrgId, "seed-1", Request(1), newHead, null, "i", "admin", Now.AddDays(1));
 
         changes.ShouldBeEmpty();
         (again.Version, again.ResolvedPersonName, again.ResolvedPersonId).ShouldBe((2, "New Head", newHead.PersonId));

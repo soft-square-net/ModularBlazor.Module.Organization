@@ -146,6 +146,12 @@ namespace soft.square.net.WebApi.Modules.Organization.Infrastructure.Data.Migrat
                     b.Property<Guid?>("ResponsibleUnitId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("SignerJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid?>("SignerUnitId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("TaxId")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");

@@ -21,5 +21,6 @@ public sealed class ReplicaLegalEntityReader(ReplicaDbContext db) : ILegalEntity
         new(e.SeedId, e.OrgId, e.LegalNameAr, e.LegalNameEn, e.DisplayNameAr, e.DisplayNameEn, e.RegistrationNumber, e.TaxId, e.CountryCode, e.Address,
             [.. e.Domains.Select(d => new LegalEntityDomainDto(d, d == e.PrimaryDomain))], e.ResponsibleUnitId, e.ResponsiblePersonId,
             e.ResolvedPersonId is { } person ? new ResponsiblePersonDto(person, e.ResponsiblePersonName ?? "", e.ResolvedUnitId, e.ResolvedIsOverride) : null,
-            e.ContactEmail, e.ContactPhone, e.PrivacyPolicyUrl, e.TermsUrl, e.DataDeletionUrl, e.Version, e.UpdatedAt, e.UpdatedBy);
+            e.ContactEmail, e.ContactPhone, e.PrivacyPolicyUrl, e.TermsUrl, e.DataDeletionUrl, e.Version, e.UpdatedAt, e.UpdatedBy, e.SignerUnitId,
+            e.SignerJson is null ? null : System.Text.Json.JsonSerializer.Deserialize<SignerDto>(e.SignerJson, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)));
 }
