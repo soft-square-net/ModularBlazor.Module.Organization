@@ -108,6 +108,8 @@ public sealed class UpdateLegalEntityHandler(
 
         var r = command.Request;
         var entity = await entities.FirstOrDefaultAsync(new LegalEntityOfSeedSpec(command.SeedId), ct);
+        if (r.Version != (entity?.Version ?? 0))
+            return Result<LegalEntityDto>.Conflict($"The legal entity is at version {entity?.Version ?? 0}, not {r.Version}; reload it and try again.");
         var who = await responsible.ResolveAsync(found.Value.Rights.Org, r.ResponsibleUnitId, r.ResponsiblePersonId, ct);
         if (!who.IsSuccess) return who.Fail<LegalEntityDto>();
 

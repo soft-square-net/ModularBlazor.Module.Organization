@@ -51,6 +51,7 @@ public partial class TextsAndStylesTests
         keys.AddRange(LinkView.Capabilities.Select(LinkView.CapabilityText));
         keys.AddRange(LinkView.Visibilities.Append(null).Select(LinkView.VisibilityText));
         keys.AddRange(OrgLinks.Pages.Select(p => p.Title));
+        keys.AddRange(LegalEntityView.Fields.Select(LegalEntityView.FieldText));
 
         var assembly = typeof(OrganizationPageBase).Assembly;
         keys.AddRange(assembly.GetCustomAttributes<MenuLinkAttribute>().Select(a => a.Title));

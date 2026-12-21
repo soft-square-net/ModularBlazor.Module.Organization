@@ -25,4 +25,5 @@ using soft.square.net.ModularBlazor.Abstractions.Shell;
 [assembly: MenuLink("positions", "Positions", "organization/positions", Parent = "organization", Icon = "badge-check", Order = 40)]
 [assembly: MenuLink("seeds", "Tenant seeds", "organization/seeds", Parent = "organization", Icon = "sprout", Order = 50)]
 [assembly: MenuLink("links", "Tenant links", "organization/links", Parent = "organization", Icon = "link", Order = 60)]
+[assembly: MenuLink("legal-entity", "Legal entity", "organization/legal-entity", Parent = "organization", Icon = "landmark", Order = 65)]
 [assembly: MenuLink("settings", "Settings", "organization/settings", Parent = "organization", Icon = "settings", Order = 70)]
