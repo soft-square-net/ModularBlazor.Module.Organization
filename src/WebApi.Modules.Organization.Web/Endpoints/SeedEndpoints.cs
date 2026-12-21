@@ -1,4 +1,5 @@
 using soft.square.net.WebApi.Modules.Organization.UseCases.Feed;
+using soft.square.net.WebApi.Modules.Organization.UseCases.LegalEntities;
 using soft.square.net.WebApi.Modules.Organization.UseCases.Links;
 using soft.square.net.WebApi.Modules.Organization.UseCases.Seeds;
 
@@ -20,6 +21,19 @@ public static class SeedEndpoints
         seeds.MapPut("/{seedId}", async Task<Results<Ok<TenantSeedDto>, ProblemHttpResult>> (Guid orgId, string seedId, UpdateSeedRequest request, ISender sender, CancellationToken ct) =>
                 (await sender.Send(new UpdateSeedCommand(orgId, seedId, request), ct)).ToOkResult())
             .WithName("Organization_UpdateSeed").WithSummary("A new version of the seed, which the host reconciles again.");
+
+        // The tenant's legal entity (one per seed): the privacy, terms and data-deletion pages and the social Connect buttons read it.
+        seeds.MapGet("/{seedId}/legal-entity", async Task<Results<Ok<LegalEntityDto>, ProblemHttpResult>> (Guid orgId, string seedId, ISender sender, CancellationToken ct) =>
+                (await sender.Send(new GetLegalEntityQuery(orgId, seedId), ct)).ToOkResult())
+            .WithName("Organization_GetLegalEntity").WithSummary("The tenant's legal entity; an empty record (version 0) while none was saved (org.legal-entity.read or .manage on the seed's root unit).");
+
+        seeds.MapPut("/{seedId}/legal-entity", async Task<Results<Ok<LegalEntityDto>, ProblemHttpResult>> (Guid orgId, string seedId, UpdateLegalEntityRequest request, ISender sender, CancellationToken ct) =>
+                (await sender.Send(new UpdateLegalEntityCommand(orgId, seedId, request), ct)).ToOkResult())
+            .WithName("Organization_UpdateLegalEntity").WithSummary("Saves the tenant's legal entity: validated, audited, and sent to the tenant's replica (customer admins, or org.legal-entity.manage on the seed's root unit).");
+
+        seeds.MapGet("/{seedId}/legal-entity/audit", async Task<Results<Ok<IReadOnlyList<LegalEntityAuditDto>>, ProblemHttpResult>> (Guid orgId, string seedId, ISender sender, CancellationToken ct, int take = 100) =>
+                (await sender.Send(new ListLegalEntityAuditQuery(orgId, seedId, take), ct)).ToOkResult())
+            .WithName("Organization_ListLegalEntityAudit").WithSummary("Who changed the tenant's legal entity, when, and which fields (newest first).");
     }
 
     public static void MapDeployment(IEndpointRouteBuilder seeds)

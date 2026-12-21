@@ -86,6 +86,105 @@ namespace soft.square.net.WebApi.Modules.Organization.Infrastructure.Data.Replic
                     b.ToTable("organization_integration_outbox", (string)null);
                 });
 
+            modelBuilder.Entity("soft.square.net.WebApi.Modules.Organization.Infrastructure.Connector.LegalEntityReplica", b =>
+                {
+                    b.Property<string>("SeedId")
+                        .HasMaxLength(64)
+                        .HasColumnType("NVARCHAR2(64)");
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(500)
+                        .HasColumnType("NVARCHAR2(500)");
+
+                    b.Property<string>("ContactEmail")
+                        .HasMaxLength(254)
+                        .HasColumnType("NVARCHAR2(254)");
+
+                    b.Property<string>("ContactPhone")
+                        .HasMaxLength(30)
+                        .HasColumnType("NVARCHAR2(30)");
+
+                    b.Property<string>("CountryCode")
+                        .HasMaxLength(2)
+                        .HasColumnType("NVARCHAR2(2)");
+
+                    b.Property<string>("DataDeletionUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("NVARCHAR2(500)");
+
+                    b.Property<string>("DisplayNameAr")
+                        .HasMaxLength(200)
+                        .HasColumnType("NVARCHAR2(200)");
+
+                    b.Property<string>("DisplayNameEn")
+                        .HasMaxLength(200)
+                        .HasColumnType("NVARCHAR2(200)");
+
+                    b.Property<string>("LegalNameAr")
+                        .HasMaxLength(200)
+                        .HasColumnType("NVARCHAR2(200)");
+
+                    b.Property<string>("LegalNameEn")
+                        .HasMaxLength(200)
+                        .HasColumnType("NVARCHAR2(200)");
+
+                    b.Property<Guid>("OrgId")
+                        .HasColumnType("RAW(16)");
+
+                    b.Property<string>("PrivacyPolicyUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("NVARCHAR2(500)");
+
+                    b.Property<string>("RegistrationNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("NVARCHAR2(100)");
+
+                    b.Property<bool>("ResolvedIsOverride")
+                        .HasColumnType("BOOLEAN");
+
+                    b.Property<Guid?>("ResolvedPersonId")
+                        .HasColumnType("RAW(16)");
+
+                    b.Property<Guid?>("ResolvedUnitId")
+                        .HasColumnType("RAW(16)");
+
+                    b.Property<Guid?>("ResponsiblePersonId")
+                        .HasColumnType("RAW(16)");
+
+                    b.Property<string>("ResponsiblePersonName")
+                        .HasMaxLength(200)
+                        .HasColumnType("NVARCHAR2(200)");
+
+                    b.Property<Guid?>("ResponsibleUnitId")
+                        .HasColumnType("RAW(16)");
+
+                    b.Property<string>("TaxId")
+                        .HasMaxLength(100)
+                        .HasColumnType("NVARCHAR2(100)");
+
+                    b.Property<string>("TermsUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("NVARCHAR2(500)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("NVARCHAR2(128)");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("NUMBER(10)");
+
+                    b.Property<string>("WebsiteDomain")
+                        .HasMaxLength(253)
+                        .HasColumnType("NVARCHAR2(253)");
+
+                    b.HasKey("SeedId");
+
+                    b.ToTable("organization_replica_legal_entity", (string)null);
+                });
+
             modelBuilder.Entity("soft.square.net.WebApi.Modules.Organization.Infrastructure.Connector.LinkReplica", b =>
                 {
                     b.Property<Guid>("Id")

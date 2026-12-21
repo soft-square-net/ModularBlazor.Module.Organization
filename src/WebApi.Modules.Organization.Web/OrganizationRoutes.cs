@@ -50,6 +50,10 @@ public sealed class OrganizationRoutes : ICarterModule
             .RequireAuthorization()
             .AddEndpointFilter<OrganizationProblemsFilter>()
             .WithTags("Local people"));
+        LocalEndpoints.MapLegalEntity(app.MapGroup("/" + LocalRoutes.LegalEntity)
+            .RequireAuthorization()
+            .AddEndpointFilter<OrganizationProblemsFilter>()
+            .WithTags("Local legal entity"));
         LocalEndpoints.MapLinks(app.MapGroup("/" + LocalRoutes.Links)
             .RequireAuthorization()
             .AddEndpointFilter<OrganizationProblemsFilter>()

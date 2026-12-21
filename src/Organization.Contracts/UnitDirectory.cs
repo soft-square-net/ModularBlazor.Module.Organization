@@ -72,6 +72,9 @@ public static class LocalRoutes
     /// <summary>The tenant's links to other tenants (<see cref="IUnitDirectory.LinksAsync"/>).</summary>
     public const string Links = Prefix + "/links";
 
+    /// <summary>The tenant's legal entity (<see cref="ILegalEntityReader"/>).</summary>
+    public const string LegalEntity = Prefix + "/legal-entity";
+
     /// <summary>The tenant's people, for the user picker (<see cref="LocalPeopleRequest"/>).</summary>
     public const string People = Prefix + "/people";
     public const string PeopleSearch = People + "/search";

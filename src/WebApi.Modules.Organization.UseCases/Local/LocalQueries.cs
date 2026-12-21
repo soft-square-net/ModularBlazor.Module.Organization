@@ -79,3 +79,12 @@ public sealed class GetLocalMembersHandler(IUnitDirectory directory, IAccessScop
         return [.. members.Select(m => known.TryGetValue(m.Subject, out var name) ? m with { DisplayName = name } : m)];
     }
 }
+
+/// <summary>The tenant's legal entity, from the replica (any signed-in caller of the tenant: it is what its modules read).</summary>
+public sealed record GetLocalLegalEntityQuery : IQuery<Result<LegalEntityDto>>;
+
+public sealed class GetLocalLegalEntityHandler(ILegalEntityReader reader) : IQueryHandler<GetLocalLegalEntityQuery, Result<LegalEntityDto>>
+{
+    public async ValueTask<Result<LegalEntityDto>> Handle(GetLocalLegalEntityQuery query, CancellationToken ct) =>
+        await reader.GetAsync(ct) is { } entity ? Result.Success(entity) : Result<LegalEntityDto>.NotFound("This tenant was not created from an org's tenant seed, so it has no legal entity.");
+}

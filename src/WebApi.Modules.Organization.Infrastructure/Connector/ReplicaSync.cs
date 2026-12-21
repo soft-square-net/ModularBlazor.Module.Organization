@@ -128,6 +128,7 @@ public sealed class ReplicaSync(
             db.Positions.RemoveRange(await db.Positions.ToListAsync(ct));
             db.Memberships.RemoveRange(await db.Memberships.ToListAsync(ct));
             db.Links.RemoveRange(await db.Links.ToListAsync(ct));
+            db.LegalEntity.RemoveRange(await db.LegalEntity.ToListAsync(ct));
             state.OrgId = binding.OrgId;
             state.RootUnitId = binding.RootUnitId;
             state.Cursor = 0;
@@ -168,6 +169,9 @@ public sealed class ReplicaSync(
                 break;
             case OrgEvents.TenantLinkChanged:
                 ApplyLink(set, entry, Data<TenantLinkChanged>(entry), changes, publish);
+                break;
+            case OrgEvents.LegalEntityChanged:
+                ApplyLegalEntity(set, entry, Data<LegalEntityChanged>(entry).Entity, changes, publish);
                 break;
             case OrgEvents.TenantSeedChanged:
                 changes.SeedsChanged = true;
@@ -379,6 +383,43 @@ public sealed class ReplicaSync(
         if (publish) Publish(entry, changes, entry.UnitPath);
     }
 
+    private void ApplyLegalEntity(ReplicaSet set, FeedEntryDto entry, LegalEntityDto e, Changes changes, bool publish)
+    {
+        if (e.SeedId != set.State.SeedId) return; // another tenant's record
+        var row = set.LegalEntities.GetValueOrDefault(e.SeedId);
+        if (row is not null && row.Version > e.Version) return; // older than what the replica has
+        if (row is null)
+        {
+            row = new LegalEntityReplica { SeedId = e.SeedId };
+            set.Add(row);
+        }
+        row.OrgId = e.OrgId;
+        row.LegalNameAr = e.LegalNameAr;
+        row.LegalNameEn = e.LegalNameEn;
+        row.DisplayNameAr = e.DisplayNameAr;
+        row.DisplayNameEn = e.DisplayNameEn;
+        row.RegistrationNumber = e.RegistrationNumber;
+        row.TaxId = e.TaxId;
+        row.CountryCode = e.CountryCode;
+        row.Address = e.Address;
+        row.WebsiteDomain = e.WebsiteDomain;
+        row.ResponsibleUnitId = e.ResponsibleUnitId;
+        row.ResponsiblePersonId = e.ResponsiblePersonId;
+        row.ResolvedPersonId = e.ResponsiblePerson?.PersonId;
+        row.ResponsiblePersonName = e.ResponsiblePerson?.DisplayName;
+        row.ResolvedUnitId = e.ResponsiblePerson?.UnitId;
+        row.ResolvedIsOverride = e.ResponsiblePerson?.IsOverride ?? false;
+        row.ContactEmail = e.ContactEmail;
+        row.ContactPhone = e.ContactPhone;
+        row.PrivacyPolicyUrl = e.PrivacyPolicyUrl;
+        row.TermsUrl = e.TermsUrl;
+        row.DataDeletionUrl = e.DataDeletionUrl;
+        row.Version = e.Version;
+        row.UpdatedAt = e.UpdatedAt;
+        row.UpdatedBy = e.UpdatedBy;
+        if (publish) Publish(entry, changes, entry.UnitPath);
+    }
+
     /// <summary>Republishes the central event locally, as it is (the same type and data), through the replica's outbox.</summary>
     private void Publish(FeedEntryDto entry, Changes changes, string? unitPath)
     {
@@ -500,6 +541,7 @@ internal sealed class ReplicaSet
     public Dictionary<Guid, PositionReplica> Positions { get; private set; } = [];
     public Dictionary<Guid, MembershipReplica> Memberships { get; private set; } = [];
     public Dictionary<Guid, LinkReplica> Links { get; private set; } = [];
+    public Dictionary<string, LegalEntityReplica> LegalEntities { get; private set; } = [];
 
     public static async Task<ReplicaSet> LoadAsync(ReplicaDbContext db, SyncState state, CancellationToken ct) => new(db, state)
     {
@@ -507,7 +549,8 @@ internal sealed class ReplicaSet
         Persons = await db.Persons.ToDictionaryAsync(p => p.Id, ct),
         Positions = await db.Positions.ToDictionaryAsync(p => p.Id, ct),
         Memberships = await db.Memberships.ToDictionaryAsync(m => m.Id, ct),
-        Links = await db.Links.ToDictionaryAsync(l => l.Id, ct)
+        Links = await db.Links.ToDictionaryAsync(l => l.Id, ct),
+        LegalEntities = await db.LegalEntity.ToDictionaryAsync(l => l.SeedId, ct)
     };
 
     /// <summary>The path of the tenant's root unit, or null while the replica does not have it.</summary>
@@ -547,6 +590,7 @@ internal sealed class ReplicaSet
     public void Add(PositionReplica position) { Positions[position.Id] = position; _db.Positions.Add(position); }
     public void Add(MembershipReplica membership) { Memberships[membership.Id] = membership; _db.Memberships.Add(membership); }
     public void Add(LinkReplica link) { Links[link.Id] = link; _db.Links.Add(link); }
+    public void Add(LegalEntityReplica entity) { LegalEntities[entity.SeedId] = entity; _db.LegalEntity.Add(entity); }
 
     public void Remove(UnitReplica unit)
     {

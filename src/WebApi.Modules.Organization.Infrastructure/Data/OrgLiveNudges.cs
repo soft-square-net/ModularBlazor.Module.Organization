@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using soft.square.net.Organization.Contracts;
 using soft.square.net.WebApi.Contracts.Live;
 using soft.square.net.WebApi.Contracts.Tenancy;
+using soft.square.net.WebApi.Modules.Organization.Core.LegalEntityAggregate;
 using soft.square.net.WebApi.Modules.Organization.Core.MembershipAggregate;
 using soft.square.net.WebApi.Modules.Organization.Core.OrgUnitAggregate;
 using soft.square.net.WebApi.Modules.Organization.Core.PersonAggregate;
@@ -53,6 +54,7 @@ public static class OrgLiveNudges
         PositionDefinition p => (p.OrgId, new OrgChange("position", UnitPaths.Id(p.Id))),
         TenantSeed s => (s.OrgId, new OrgChange("seed", s.Id)),
         TenantLink l => (l.OrgId, new OrgChange("link", UnitPaths.Id(l.Id))),
+        LegalEntity e => (e.OrgId, new OrgChange("legal-entity", e.Id)),
         _ => ((Guid, OrgChange)?)null
     };
 

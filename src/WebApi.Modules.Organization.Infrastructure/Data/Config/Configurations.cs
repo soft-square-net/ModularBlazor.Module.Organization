@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using soft.square.net.WebApi.Modules.Organization.Core;
 using soft.square.net.WebApi.Modules.Organization.Core.FeedAggregate;
+using soft.square.net.WebApi.Modules.Organization.Core.LegalEntityAggregate;
 using soft.square.net.WebApi.Modules.Organization.Core.MembershipAggregate;
 using soft.square.net.WebApi.Modules.Organization.Core.OrgAggregate;
 using OrgEntity = soft.square.net.WebApi.Modules.Organization.Core.OrgAggregate.Org;
@@ -210,6 +211,50 @@ public sealed class TenantLinkConfiguration : IEntityTypeConfiguration<TenantLin
         link.Property(l => l.State).HasConversion<string>().HasMaxLength(20);
         link.Property(l => l.Capabilities).HasConversion(JsonLists.Converter<string>(), JsonLists.Comparer<string>());
         link.Property(l => l.DefaultVisibility).HasMaxLength(20);
+    }
+}
+
+public sealed class LegalEntityConfiguration : IEntityTypeConfiguration<LegalEntity>
+{
+    public void Configure(EntityTypeBuilder<LegalEntity> e)
+    {
+        e.ToTable("legal_entities");
+        e.Property(x => x.Id).HasMaxLength(LegalEntity.IdMaxLength).ValueGeneratedNever();
+        e.HasIndex(x => x.OrgId);
+        e.Property(x => x.Version).IsConcurrencyToken();
+        e.Property(x => x.LegalNameAr).HasMaxLength(LegalEntity.NameMaxLength);
+        e.Property(x => x.LegalNameEn).HasMaxLength(LegalEntity.NameMaxLength);
+        e.Property(x => x.DisplayNameAr).HasMaxLength(LegalEntity.NameMaxLength);
+        e.Property(x => x.DisplayNameEn).HasMaxLength(LegalEntity.NameMaxLength);
+        e.Property(x => x.RegistrationNumber).HasMaxLength(LegalEntity.NumberMaxLength);
+        e.Property(x => x.TaxId).HasMaxLength(LegalEntity.NumberMaxLength);
+        e.Property(x => x.CountryCode).HasMaxLength(2);
+        e.Property(x => x.Address).HasMaxLength(Rules.AddressMaxLength);
+        e.Property(x => x.WebsiteDomain).HasMaxLength(Rules.DomainMaxLength);
+        e.Property(x => x.ResolvedPersonName).HasMaxLength(Rules.NameMaxLength);
+        e.Property(x => x.ContactEmail).HasMaxLength(Rules.EmailMaxLength);
+        e.Property(x => x.ContactPhone).HasMaxLength(Rules.PhoneMaxLength);
+        e.Property(x => x.PrivacyPolicyUrl).HasMaxLength(Rules.UrlMaxLength);
+        e.Property(x => x.TermsUrl).HasMaxLength(Rules.UrlMaxLength);
+        e.Property(x => x.DataDeletionUrl).HasMaxLength(Rules.UrlMaxLength);
+        e.Property(x => x.UpdatedByIssuer).HasMaxLength(Rules.IdentityMaxLength);
+        e.Property(x => x.UpdatedBySubject).HasMaxLength(Rules.SubjectMaxLength);
+    }
+}
+
+public sealed class LegalEntityAuditConfiguration : IEntityTypeConfiguration<LegalEntityAuditEntry>
+{
+    public void Configure(EntityTypeBuilder<LegalEntityAuditEntry> a)
+    {
+        a.ToTable("legal_entity_audit");
+        a.Property(x => x.Id).ValueGeneratedNever();
+        a.HasIndex(x => new { x.SeedId, x.Version });
+        a.Property(x => x.SeedId).HasMaxLength(LegalEntity.IdMaxLength);
+        a.Property(x => x.ByIssuer).HasMaxLength(Rules.IdentityMaxLength);
+        a.Property(x => x.BySubject).HasMaxLength(Rules.SubjectMaxLength);
+        a.Property(x => x.ByName).HasMaxLength(Rules.NameMaxLength);
+        // Unbounded: the changed fields with their old and new values (JSON).
+        a.Property(x => x.Changes);
     }
 }
 

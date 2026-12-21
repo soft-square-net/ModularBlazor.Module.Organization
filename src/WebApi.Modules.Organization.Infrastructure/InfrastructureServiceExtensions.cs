@@ -63,6 +63,7 @@ public static class InfrastructureServiceExtensions
         services.AddTenantDbContext<ReplicaDbContext>();
         services.AddIntegrationEvents<ReplicaDbContext>(o => o.Source = "organization");
         services.AddScoped<IUnitDirectory, ReplicaUnitDirectory>();
+        services.AddScoped<ILegalEntityReader, ReplicaLegalEntityReader>();
         services.AddScoped<UseCases.Local.IPeopleDirectory, ReplicaPeopleDirectory>();
         services.AddScoped<ILiveScopeResolver, UnitLiveScopes>();
         services.AddScoped<IUnitMembershipSource, ReplicaUnitMemberships>();

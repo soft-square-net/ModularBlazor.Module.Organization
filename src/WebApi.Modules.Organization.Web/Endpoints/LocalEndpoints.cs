@@ -34,6 +34,12 @@ public static class LocalEndpoints
                 (await sender.Send(new ListLocalLinksQuery(), ct)).ToOkResult())
             .WithName("Organization_ListLocalLinks").WithSummary("The links that name this tenant, with their state, capabilities and settings (from the replica).");
 
+    /// <summary>/local/legal-entity: the tenant's legal entity, from the replica.</summary>
+    public static void MapLegalEntity(IEndpointRouteBuilder entity) =>
+        entity.MapGet("/", async Task<Results<Ok<LegalEntityDto>, ProblemHttpResult>> (ISender sender, CancellationToken ct) =>
+                (await sender.Send(new GetLocalLegalEntityQuery(), ct)).ToOkResult())
+            .WithName("Organization_GetLocalLegalEntity").WithSummary("The tenant's legal entity (from the replica); an empty record (version 0) while none was saved, 404 when the tenant has no org seed.");
+
     /// <summary>/local/people: the tenant's people for the Organization user picker (org.read on the units searched).</summary>
     public static void MapPeople(IEndpointRouteBuilder people)
     {

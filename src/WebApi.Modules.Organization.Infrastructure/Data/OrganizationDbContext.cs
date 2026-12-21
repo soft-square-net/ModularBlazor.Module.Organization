@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using soft.square.net.WebApi.Contracts.Tenancy;
 using soft.square.net.WebApi.Data;
 using soft.square.net.WebApi.Modules.Organization.Core.FeedAggregate;
+using soft.square.net.WebApi.Modules.Organization.Core.LegalEntityAggregate;
 using soft.square.net.WebApi.Modules.Organization.Core.MembershipAggregate;
 using soft.square.net.WebApi.Modules.Organization.Core.OrgAggregate;
 using OrgEntity = soft.square.net.WebApi.Modules.Organization.Core.OrgAggregate.Org;
@@ -39,6 +40,8 @@ public sealed class OrganizationDbContext(DbContextOptions<OrganizationDbContext
     public DbSet<PositionDefinition> Positions => Set<PositionDefinition>();
     public DbSet<TenantSeed> Seeds => Set<TenantSeed>();
     public DbSet<TenantLink> Links => Set<TenantLink>();
+    public DbSet<LegalEntity> LegalEntities => Set<LegalEntity>();
+    public DbSet<LegalEntityAuditEntry> LegalEntityAudit => Set<LegalEntityAuditEntry>();
     public DbSet<FeedEntry> Feed => Set<FeedEntry>();
 
     /// <summary>Every time is stored as UTC (<see cref="UtcTimeConventions"/>).</summary>
