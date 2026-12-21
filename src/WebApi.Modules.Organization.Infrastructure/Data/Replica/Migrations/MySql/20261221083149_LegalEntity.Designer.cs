@@ -11,7 +11,7 @@ using soft.square.net.WebApi.Modules.Organization.Infrastructure.Connector;
 namespace soft.square.net.WebApi.Modules.Organization.Infrastructure.Data.Replica.Migrations.MySql
 {
     [DbContext(typeof(ReplicaDbContext))]
-    [Migration("20261221074316_LegalEntity")]
+    [Migration("20261221083149_LegalEntity")]
     partial class LegalEntity
     {
         /// <inheritdoc />
@@ -164,6 +164,13 @@ namespace soft.square.net.WebApi.Modules.Organization.Infrastructure.Data.Replic
                         .HasColumnType("varchar(200)");
 
                     b.Property<Guid?>("ResponsibleUnitId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("SignerJson")
+                        .HasMaxLength(2000)
+                        .HasColumnType("varchar(2000)");
+
+                    b.Property<Guid?>("SignerUnitId")
                         .HasColumnType("char(36)");
 
                     b.Property<string>("TaxId")

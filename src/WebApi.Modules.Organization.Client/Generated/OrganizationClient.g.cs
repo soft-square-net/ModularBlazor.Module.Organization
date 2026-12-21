@@ -5353,6 +5353,12 @@ namespace soft.square.net.WebApi.Modules.Organization.Client
         [System.Text.Json.Serialization.JsonPropertyName("updatedBy")]
         public string? UpdatedBy { get; set; } = default!;
 
+        [System.Text.Json.Serialization.JsonPropertyName("signerUnitId")]
+        public System.Guid? SignerUnitId { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("signer")]
+        public SignerDto? Signer { get; set; } = default!;
+
         [System.Text.Json.Serialization.JsonPropertyName("primaryDomain")]
         public string? PrimaryDomain { get; set; } = default!;
 
@@ -6109,6 +6115,54 @@ namespace soft.square.net.WebApi.Modules.Organization.Client
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class SignerDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("personId")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.Guid PersonId { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("displayName")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string DisplayName { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("positionKey")]
+        public string? PositionKey { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("positionTitleEn")]
+        public string? PositionTitleEn { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("positionTitleAr")]
+        public string? PositionTitleAr { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("unitId")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.Guid UnitId { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("unitNameEn")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string UnitNameEn { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("unitNameAr")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string UnitNameAr { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("unitRule")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string UnitRule { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class TenantBindingDto
     {
 
@@ -6443,6 +6497,9 @@ namespace soft.square.net.WebApi.Modules.Organization.Client
 
         [System.Text.Json.Serialization.JsonPropertyName("version")]
         public int Version { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("signerUnitId")]
+        public System.Guid? SignerUnitId { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 

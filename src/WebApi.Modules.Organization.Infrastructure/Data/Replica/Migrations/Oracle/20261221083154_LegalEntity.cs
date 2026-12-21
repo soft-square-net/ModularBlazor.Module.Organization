@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace soft.square.net.WebApi.Modules.Organization.Infrastructure.Data.Replica.Migrations.MySql
+namespace soft.square.net.WebApi.Modules.Organization.Infrastructure.Data.Replica.Migrations.Oracle
 {
     /// <inheritdoc />
     public partial class LegalEntity : Migration
@@ -14,66 +14,67 @@ namespace soft.square.net.WebApi.Modules.Organization.Infrastructure.Data.Replic
             migrationBuilder.AddColumn<string>(
                 name: "Capabilities",
                 table: "organization_replica_links",
-                type: "longtext",
-                nullable: false);
+                type: "NVARCHAR2(2000)",
+                nullable: false,
+                defaultValue: "");
 
             migrationBuilder.AddColumn<long>(
                 name: "CollectionQuotaBytes",
                 table: "organization_replica_links",
-                type: "bigint",
+                type: "NUMBER(19)",
                 nullable: true);
 
-            migrationBuilder.AddColumn<DateTime>(
+            migrationBuilder.AddColumn<DateTimeOffset>(
                 name: "DecidedAt",
                 table: "organization_replica_links",
-                type: "datetime(6)",
+                type: "TIMESTAMP(7) WITH TIME ZONE",
                 nullable: true);
 
             migrationBuilder.AddColumn<string>(
                 name: "DefaultVisibility",
                 table: "organization_replica_links",
-                type: "varchar(20)",
+                type: "NVARCHAR2(20)",
                 maxLength: 20,
                 nullable: true);
 
             migrationBuilder.AddColumn<string>(
                 name: "FromDeploymentId",
                 table: "organization_replica_links",
-                type: "varchar(100)",
+                type: "NVARCHAR2(100)",
                 maxLength: 100,
                 nullable: true);
 
             migrationBuilder.AddColumn<string>(
                 name: "FromTenantId",
                 table: "organization_replica_links",
-                type: "varchar(40)",
+                type: "NVARCHAR2(40)",
                 maxLength: 40,
                 nullable: true);
 
-            migrationBuilder.AddColumn<DateTime>(
+            migrationBuilder.AddColumn<DateTimeOffset>(
                 name: "RequestedAt",
                 table: "organization_replica_links",
-                type: "datetime(6)",
+                type: "TIMESTAMP(7) WITH TIME ZONE",
                 nullable: false,
-                defaultValue: new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified));
+                defaultValue: new DateTimeOffset(new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)));
 
-            migrationBuilder.AddColumn<DateTime>(
+            migrationBuilder.AddColumn<DateTimeOffset>(
                 name: "RevokedAt",
                 table: "organization_replica_links",
-                type: "datetime(6)",
+                type: "TIMESTAMP(7) WITH TIME ZONE",
                 nullable: true);
 
             migrationBuilder.AddColumn<string>(
                 name: "ToDeploymentId",
                 table: "organization_replica_links",
-                type: "varchar(100)",
+                type: "NVARCHAR2(100)",
                 maxLength: 100,
                 nullable: true);
 
             migrationBuilder.AddColumn<string>(
                 name: "ToTenantId",
                 table: "organization_replica_links",
-                type: "varchar(40)",
+                type: "NVARCHAR2(40)",
                 maxLength: 40,
                 nullable: true);
 
@@ -81,38 +82,39 @@ namespace soft.square.net.WebApi.Modules.Organization.Infrastructure.Data.Replic
                 name: "organization_replica_legal_entity",
                 columns: table => new
                 {
-                    SeedId = table.Column<string>(type: "varchar(64)", maxLength: 64, nullable: false),
-                    OrgId = table.Column<Guid>(type: "char(36)", nullable: false),
-                    LegalNameAr = table.Column<string>(type: "varchar(200)", maxLength: 200, nullable: true),
-                    LegalNameEn = table.Column<string>(type: "varchar(200)", maxLength: 200, nullable: true),
-                    DisplayNameAr = table.Column<string>(type: "varchar(200)", maxLength: 200, nullable: true),
-                    DisplayNameEn = table.Column<string>(type: "varchar(200)", maxLength: 200, nullable: true),
-                    RegistrationNumber = table.Column<string>(type: "varchar(100)", maxLength: 100, nullable: true),
-                    TaxId = table.Column<string>(type: "varchar(100)", maxLength: 100, nullable: true),
-                    CountryCode = table.Column<string>(type: "varchar(2)", maxLength: 2, nullable: true),
-                    Address = table.Column<string>(type: "varchar(500)", maxLength: 500, nullable: true),
-                    Domains = table.Column<string>(type: "longtext", nullable: false),
-                    PrimaryDomain = table.Column<string>(type: "varchar(253)", maxLength: 253, nullable: true),
-                    ResponsibleUnitId = table.Column<Guid>(type: "char(36)", nullable: true),
-                    ResponsiblePersonId = table.Column<Guid>(type: "char(36)", nullable: true),
-                    ResolvedPersonId = table.Column<Guid>(type: "char(36)", nullable: true),
-                    ResponsiblePersonName = table.Column<string>(type: "varchar(200)", maxLength: 200, nullable: true),
-                    ResolvedUnitId = table.Column<Guid>(type: "char(36)", nullable: true),
-                    ResolvedIsOverride = table.Column<bool>(type: "tinyint(1)", nullable: false),
-                    ContactEmail = table.Column<string>(type: "varchar(254)", maxLength: 254, nullable: true),
-                    ContactPhone = table.Column<string>(type: "varchar(30)", maxLength: 30, nullable: true),
-                    PrivacyPolicyUrl = table.Column<string>(type: "varchar(500)", maxLength: 500, nullable: true),
-                    TermsUrl = table.Column<string>(type: "varchar(500)", maxLength: 500, nullable: true),
-                    DataDeletionUrl = table.Column<string>(type: "varchar(500)", maxLength: 500, nullable: true),
-                    Version = table.Column<int>(type: "int", nullable: false),
-                    UpdatedAt = table.Column<DateTime>(type: "datetime(6)", nullable: true),
-                    UpdatedBy = table.Column<string>(type: "varchar(128)", maxLength: 128, nullable: true)
+                    SeedId = table.Column<string>(type: "NVARCHAR2(64)", maxLength: 64, nullable: false),
+                    OrgId = table.Column<Guid>(type: "RAW(16)", nullable: false),
+                    LegalNameAr = table.Column<string>(type: "NVARCHAR2(200)", maxLength: 200, nullable: true),
+                    LegalNameEn = table.Column<string>(type: "NVARCHAR2(200)", maxLength: 200, nullable: true),
+                    DisplayNameAr = table.Column<string>(type: "NVARCHAR2(200)", maxLength: 200, nullable: true),
+                    DisplayNameEn = table.Column<string>(type: "NVARCHAR2(200)", maxLength: 200, nullable: true),
+                    RegistrationNumber = table.Column<string>(type: "NVARCHAR2(100)", maxLength: 100, nullable: true),
+                    TaxId = table.Column<string>(type: "NVARCHAR2(100)", maxLength: 100, nullable: true),
+                    CountryCode = table.Column<string>(type: "NVARCHAR2(2)", maxLength: 2, nullable: true),
+                    Address = table.Column<string>(type: "NVARCHAR2(500)", maxLength: 500, nullable: true),
+                    Domains = table.Column<string>(type: "NVARCHAR2(2000)", nullable: false),
+                    PrimaryDomain = table.Column<string>(type: "NVARCHAR2(253)", maxLength: 253, nullable: true),
+                    ResponsibleUnitId = table.Column<Guid>(type: "RAW(16)", nullable: true),
+                    ResponsiblePersonId = table.Column<Guid>(type: "RAW(16)", nullable: true),
+                    SignerUnitId = table.Column<Guid>(type: "RAW(16)", nullable: true),
+                    SignerJson = table.Column<string>(type: "NVARCHAR2(2000)", maxLength: 2000, nullable: true),
+                    ResolvedPersonId = table.Column<Guid>(type: "RAW(16)", nullable: true),
+                    ResponsiblePersonName = table.Column<string>(type: "NVARCHAR2(200)", maxLength: 200, nullable: true),
+                    ResolvedUnitId = table.Column<Guid>(type: "RAW(16)", nullable: true),
+                    ResolvedIsOverride = table.Column<bool>(type: "BOOLEAN", nullable: false),
+                    ContactEmail = table.Column<string>(type: "NVARCHAR2(254)", maxLength: 254, nullable: true),
+                    ContactPhone = table.Column<string>(type: "NVARCHAR2(30)", maxLength: 30, nullable: true),
+                    PrivacyPolicyUrl = table.Column<string>(type: "NVARCHAR2(500)", maxLength: 500, nullable: true),
+                    TermsUrl = table.Column<string>(type: "NVARCHAR2(500)", maxLength: 500, nullable: true),
+                    DataDeletionUrl = table.Column<string>(type: "NVARCHAR2(500)", maxLength: 500, nullable: true),
+                    Version = table.Column<int>(type: "NUMBER(10)", nullable: false),
+                    UpdatedAt = table.Column<DateTimeOffset>(type: "TIMESTAMP(7) WITH TIME ZONE", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "NVARCHAR2(128)", maxLength: 128, nullable: true)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_organization_replica_legal_entity", x => x.SeedId);
-                })
-                .Annotation("MySQL:Charset", "utf8mb4");
+                });
         }
 
         /// <inheritdoc />

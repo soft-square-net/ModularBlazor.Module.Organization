@@ -160,6 +160,36 @@
       </fieldset>
 
       <fieldset class="og-fieldset" disabled="@(!_canManage)">
+        <legend class="mud-input-label">@L["Signer for platform apps"]</legend>
+        <p class="mud-input-helper-text">
+          @L["Signs for the organization when the Facebook and YouTube developer terms are accepted. Optional: only tenants that own platform apps need one."]
+          @if (saved.Signer is { } signer)
+          {
+            @L["Now: {0}, {1} of {2} ({3}).", signer.DisplayName, Name(signer.PositionTitleEn ?? "", signer.PositionTitleAr ?? ""), Name(signer.UnitNameEn, signer.UnitNameAr), RuleText(signer.UnitRule)]
+          }
+          else
+          {
+            @L["Nobody yet: no Development unit was found, or its unit has no head."]
+          }
+        </p>
+        <div class="og-grid">
+          <div class="mud-input-control">
+            <label class="mud-input-label" for="og-le-signer-unit">@L["Unit whose head signs"]</label>
+            <div class="mud-input-wrapper mud-input-wrapper--select">
+              <select id="og-le-signer-unit" class="mud-input-slot" value="@(f.SignerUnitId?.ToString() ?? "")"
+                      @onchange="e => f.SignerUnitId = Guid.TryParse(e.Value?.ToString(), out var id) ? id : null">
+                <option value="">@L["The Development unit (found by its category or name)"]</option>
+                @foreach (var node in _tree?.All() ?? [])
+                {
+                  <option value="@node.Unit.Id">@(new string(' ', node.Level * 2))@Name(node.Unit.NameEn, node.Unit.NameAr)</option>
+                }
+              </select>
+            </div>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="og-fieldset" disabled="@(!_canManage)">
         <legend class="mud-input-label">@L["Contact"]</legend>
         <div class="og-grid">
           @Text("og-le-email", L["Contact email"], f.ContactEmail, v => f.ContactEmail = v, "ltr", hint: L["A shared mailbox, like legal@ or press@, not a person's."])
@@ -279,6 +309,13 @@
       await MudTail.ToastAsync(L["Legal entity saved (version {0}).", _saved.Version], "success");
     });
   }
+
+  private string RuleText(string rule) => rule switch
+  {
+      "chosen" => L["the unit you chose"],
+      "category" => L["a unit marked development"],
+      _ => L["a unit named Development"],
+  };
 
   private RenderFragment Text(string id, string label, string? value, Action<string?> set, string dir, string? hint = null, bool rtl = false) => __builder =>
   {

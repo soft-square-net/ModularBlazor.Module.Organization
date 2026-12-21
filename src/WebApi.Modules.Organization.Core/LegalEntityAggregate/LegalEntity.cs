@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace soft.square.net.WebApi.Modules.Organization.Core.LegalEntityAggregate;
 
 /// <summary>
@@ -44,6 +46,12 @@ public sealed class LegalEntity : AggregateRoot<string>
     public Guid? ResolvedUnitId { get; private set; }
     public bool ResolvedIsOverride { get; private set; }
 
+    /// <summary>The unit whose head signs the platform apps' developer terms; null finds the org's Development unit.</summary>
+    public Guid? SignerUnitId { get; private set; }
+
+    /// <summary>The signer as of the last save (a <see cref="SignerDto"/> as JSON): what the tenant's replica shows; null when none.</summary>
+    public string? SignerJson { get; private set; }
+
     public string? ContactEmail { get; private set; }
     public string? ContactPhone { get; private set; }
     public string? PrivacyPolicyUrl { get; private set; }
@@ -67,7 +75,7 @@ public sealed class LegalEntity : AggregateRoot<string>
     /// the fields that changed; an unchanged request returns the record as it is, with no changes and no new version.
     /// </summary>
     public static (LegalEntity Entity, IReadOnlyList<LegalEntityFieldChange> Changes) Apply(
-        LegalEntity? entity, Guid orgId, string seedId, UpdateLegalEntityRequest request, Resolved? responsible, string issuer, string subject, DateTimeOffset now)
+        LegalEntity? entity, Guid orgId, string seedId, UpdateLegalEntityRequest request, Resolved? responsible, SignerDto? signer, string issuer, string subject, DateTimeOffset now)
     {
         var current = entity?.Version ?? 0;
         if (request.Version != current)
@@ -88,6 +96,8 @@ public sealed class LegalEntity : AggregateRoot<string>
 
             ResponsibleUnitId = request.ResponsibleUnitId,
             ResponsiblePersonId = request.ResponsiblePersonId,
+            SignerUnitId = request.SignerUnitId,
+            SignerJson = signer is null ? null : JsonSerializer.Serialize(signer, Web),
             ContactEmail = Rules.Email(request.ContactEmail, "The contact email"),
             ContactPhone = Rules.Phone(request.ContactPhone, "The contact phone"),
             PrivacyPolicyUrl = Rules.HttpsUrl(request.PrivacyPolicyUrl, "The privacy policy URL"),
@@ -98,7 +108,7 @@ public sealed class LegalEntity : AggregateRoot<string>
         (next.Domains, next.PrimaryDomain) = ParseDomains(request.Domains);
 
         var changes = Diff(entity, next);
-        if (entity is not null && changes.Count == 0 && Same(entity, responsible)) return (entity, []);
+        if (entity is not null && changes.Count == 0 && Same(entity, responsible, next.SignerJson)) return (entity, []);
 
         var target = entity ?? new LegalEntity { Id = next.Id, OrgId = orgId, CreatedAt = now };
         target.CopyFrom(next);
@@ -106,6 +116,7 @@ public sealed class LegalEntity : AggregateRoot<string>
         target.ResolvedPersonName = responsible?.DisplayName;
         target.ResolvedUnitId = responsible?.UnitId;
         target.ResolvedIsOverride = responsible?.IsOverride ?? false;
+        target.SignerJson = next.SignerJson;
         target.UpdatedAt = now;
         target.UpdatedByIssuer = Rules.Required(issuer, "The caller's issuer", Rules.IdentityMaxLength);
         target.UpdatedBySubject = Rules.Required(subject, "The caller's subject", Rules.SubjectMaxLength);
@@ -113,18 +124,23 @@ public sealed class LegalEntity : AggregateRoot<string>
         return (target, changes);
     }
 
-    private static bool Same(LegalEntity entity, Resolved? responsible) =>
-        entity.ResolvedPersonId == responsible?.PersonId && entity.ResolvedPersonName == responsible?.DisplayName
+    private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
+
+    private static bool Same(LegalEntity entity, Resolved? responsible, string? signerJson) =>
+        entity.SignerJson == signerJson && entity.ResolvedPersonId == responsible?.PersonId && entity.ResolvedPersonName == responsible?.DisplayName
         && entity.ResolvedUnitId == responsible?.UnitId && entity.ResolvedIsOverride == (responsible?.IsOverride ?? false);
 
     private void CopyFrom(LegalEntity o)
     {
         LegalNameAr = o.LegalNameAr; LegalNameEn = o.LegalNameEn; DisplayNameAr = o.DisplayNameAr; DisplayNameEn = o.DisplayNameEn;
         RegistrationNumber = o.RegistrationNumber; TaxId = o.TaxId; CountryCode = o.CountryCode; Address = o.Address; Domains = [.. o.Domains]; PrimaryDomain = o.PrimaryDomain;
-        ResponsibleUnitId = o.ResponsibleUnitId; ResponsiblePersonId = o.ResponsiblePersonId;
+        ResponsibleUnitId = o.ResponsibleUnitId; ResponsiblePersonId = o.ResponsiblePersonId; SignerUnitId = o.SignerUnitId;
         ContactEmail = o.ContactEmail; ContactPhone = o.ContactPhone;
         PrivacyPolicyUrl = o.PrivacyPolicyUrl; TermsUrl = o.TermsUrl; DataDeletionUrl = o.DataDeletionUrl;
     }
+
+    private static string? SignerText(LegalEntity? e) =>
+        e?.SignerJson is null ? null : JsonSerializer.Deserialize<SignerDto>(e.SignerJson, Web) is { } s ? $"{s.DisplayName} ({s.UnitNameEn})" : null;
 
     private static string? DomainsText(LegalEntity? e) =>
         e is null || e.Domains.Count == 0 ? null : string.Join(", ", e.Domains.Select(d => d == e.PrimaryDomain ? $"{d} (primary)" : d));
@@ -167,6 +183,8 @@ public sealed class LegalEntity : AggregateRoot<string>
         Field(LegalEntityFields.Domains, DomainsText(before), DomainsText(after));
         Field(LegalEntityFields.ResponsibleUnitId, before?.ResponsibleUnitId?.ToString(), after.ResponsibleUnitId?.ToString());
         Field(LegalEntityFields.ResponsiblePersonId, before?.ResponsiblePersonId?.ToString(), after.ResponsiblePersonId?.ToString());
+        Field(LegalEntityFields.SignerUnitId, before?.SignerUnitId?.ToString(), after.SignerUnitId?.ToString());
+        Field(LegalEntityFields.Signer, SignerText(before), SignerText(after));
         Field(LegalEntityFields.ContactEmail, before?.ContactEmail, after.ContactEmail);
         Field(LegalEntityFields.ContactPhone, before?.ContactPhone, after.ContactPhone);
         Field(LegalEntityFields.PrivacyPolicyUrl, before?.PrivacyPolicyUrl, after.PrivacyPolicyUrl);

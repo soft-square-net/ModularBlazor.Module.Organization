@@ -107,6 +107,8 @@ namespace soft.square.net.WebApi.Modules.Organization.Infrastructure.Data.Replic
                     PrimaryDomain = table.Column<string>(type: "nvarchar(253)", maxLength: 253, nullable: true),
                     ResponsibleUnitId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     ResponsiblePersonId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    SignerUnitId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    SignerJson = table.Column<string>(type: "nvarchar(2000)", maxLength: 2000, nullable: true),
                     ResolvedPersonId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     ResponsiblePersonName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
                     ResolvedUnitId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),

@@ -127,6 +127,7 @@ public sealed class ReplicaDbContext(DbContextOptions<ReplicaDbContext> options,
             e.Property(x => x.Domains).HasConversion(JsonLists.Converter<string>(), JsonLists.Comparer<string>());
             e.Property(x => x.PrimaryDomain).HasMaxLength(Rules.DomainMaxLength);
             e.Property(x => x.ResponsiblePersonName).HasMaxLength(Rules.NameMaxLength);
+            e.Property(x => x.SignerJson).HasMaxLength(2000);
             e.Property(x => x.ContactEmail).HasMaxLength(Rules.EmailMaxLength);
             e.Property(x => x.ContactPhone).HasMaxLength(Rules.PhoneMaxLength);
             e.Property(x => x.PrivacyPolicyUrl).HasMaxLength(Rules.UrlMaxLength);
@@ -263,6 +264,10 @@ public sealed class LegalEntityReplica
     public string? PrimaryDomain { get; set; }
     public Guid? ResponsibleUnitId { get; set; }
     public Guid? ResponsiblePersonId { get; set; }
+    public Guid? SignerUnitId { get; set; }
+
+    /// <summary>The signer as the last save resolved it (a <c>SignerDto</c> as JSON); null when none.</summary>
+    public string? SignerJson { get; set; }
 
     /// <summary>The responsible person as of the last save (see <c>ResponsiblePersonDto</c>).</summary>
     public Guid? ResolvedPersonId { get; set; }

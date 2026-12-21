@@ -20,6 +20,7 @@ tenant seed). A tenant that never filled it in has an empty record (version 0) a
 | `domains` | a list of `{ domain, isPrimary }`: up to 20 host names, each stored in lower case, no `https://`, port or path (`news.example.com`); Arabic domains and `xn--` forms are accepted. Duplicates and blanks are dropped. At most one is flagged primary (two is a 400); none flagged makes the first one primary. The read record also has `primaryDomain` |
 | `responsibleUnitId` | the unit whose head is responsible: the press-owner unit; empty means the org's root unit (the Organization head) |
 | `responsiblePersonId` | a person picked instead of the unit's head; empty follows the head |
+| `signerUnitId` | the unit whose head signs the platform apps' developer terms (Meta, Google); empty finds the org's Development unit (see below) |
 | `contactEmail` | one shared role mailbox (`legal@`, `press@`), at most 254 characters, stored in lower case |
 | `contactPhone` | an optional `+`, then digits, spaces, dashes and brackets; 5 to 15 digits |
 | `privacyPolicyUrl`, `termsUrl`, `dataDeletionUrl` | absolute `https://` addresses, at most 500 characters; optional, the Social module may fill them in once it publishes the pages |
@@ -30,6 +31,15 @@ A blank text clears the field. A save with a wrong value is refused whole (400, 
 membership of that unit whose position is `head`, else `manager`, else `unit-admin` (the primary membership first, then the
 longest-serving). The record keeps the name it resolved **at the last save**, and that is what each tenant's replica shows:
 if the head changes, save the record again (with nothing else changed it is a new version, in the history as "refreshed").
+
+**The signer** (`signer` on the record, `SignerDto`) is the head of the signer unit, worked out the same way as the responsible
+person, with the position title (English and Arabic), the unit and its name. With no `signerUnitId` the org's **Development
+unit** is used, found by two rules in order (the first match, shallowest then by path, wins): `category`, a unit tagged,
+categorised or typed `development` (any case); then `name`, a unit named "Development" (a whole word) or whose Arabic name has
+"تطوير". `signer.unitRule` says which rule found it (`chosen`, `category` or `name`). The signer is null when no unit is found or
+its unit has no head. The central service shows it as of now when the record is read; the tenants' replicas show it as of the last
+save, like the responsible person, so save again after the head changes. The signer is **not** required by `Missing`; use
+`LegalEntityCompleteness.MissingForPlatformApps(entity)` for tenants that own platform apps: `Missing` plus `Signer`.
 
 ## Who may do what
 

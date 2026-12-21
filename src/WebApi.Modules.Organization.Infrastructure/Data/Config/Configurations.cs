@@ -233,6 +233,7 @@ public sealed class LegalEntityConfiguration : IEntityTypeConfiguration<LegalEnt
         e.Property(x => x.Domains).HasConversion(JsonLists.Converter<string>(), JsonLists.Comparer<string>());
         e.Property(x => x.PrimaryDomain).HasMaxLength(Rules.DomainMaxLength);
         e.Property(x => x.ResolvedPersonName).HasMaxLength(Rules.NameMaxLength);
+        e.Property(x => x.SignerJson).HasMaxLength(2000);
         e.Property(x => x.ContactEmail).HasMaxLength(Rules.EmailMaxLength);
         e.Property(x => x.ContactPhone).HasMaxLength(Rules.PhoneMaxLength);
         e.Property(x => x.PrivacyPolicyUrl).HasMaxLength(Rules.UrlMaxLength);

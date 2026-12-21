@@ -59,12 +59,13 @@ public static class Mapping
         (seeds?.GetValueOrDefault(l.FromSeedId), seeds?.GetValueOrDefault(l.ToSeedId));
 
     /// <summary>A legal entity as the contract has it; <paramref name="responsible"/> is the person to show (the stored one when null).</summary>
-    public static LegalEntityDto ToDto(this LegalEntity e, LegalEntity.Resolved? responsible = null)
+    public static LegalEntityDto ToDto(this LegalEntity e, LegalEntity.Resolved? responsible = null, SignerDto? signer = null, bool signerKnown = false)
     {
+        var shownSigner = signerKnown ? signer : e.SignerJson is null ? null : System.Text.Json.JsonSerializer.Deserialize<SignerDto>(e.SignerJson, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
         var person = responsible ?? (e.ResolvedPersonId is { } id ? new LegalEntity.Resolved(id, e.ResolvedPersonName ?? "", e.ResolvedUnitId, e.ResolvedIsOverride) : null);
         return new(e.Id, e.OrgId, e.LegalNameAr, e.LegalNameEn, e.DisplayNameAr, e.DisplayNameEn, e.RegistrationNumber, e.TaxId, e.CountryCode, e.Address,
             [.. e.Domains.Select(d => new LegalEntityDomainDto(d, d == e.PrimaryDomain))], e.ResponsibleUnitId, e.ResponsiblePersonId, person?.ToPerson(), e.ContactEmail, e.ContactPhone, e.PrivacyPolicyUrl, e.TermsUrl,
-            e.DataDeletionUrl, e.Version, e.UpdatedAt, e.UpdatedBySubject);
+            e.DataDeletionUrl, e.Version, e.UpdatedAt, e.UpdatedBySubject, e.SignerUnitId, shownSigner);
     }
 
     public static ResponsiblePersonDto ToPerson(this LegalEntity.Resolved r) => new(r.PersonId, r.DisplayName, r.UnitId, r.IsOverride);

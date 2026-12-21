@@ -26,6 +26,22 @@ public class LegalEntityContractTests
     }
 
     [Fact]
+    public void TheSignerIsOptionalForTheNormalCheckAndMissingForPlatformApps()
+    {
+        var entity = Complete();
+        LegalEntityCompleteness.Missing(entity).ShouldBeEmpty();
+        LegalEntityCompleteness.MissingForPlatformApps(entity).ShouldBe([LegalEntityFields.Signer]);
+        LegalEntityCompleteness.MissingForPlatformApps(entity, requirePageUrls: true).ShouldBe(
+            [LegalEntityFields.PrivacyPolicyUrl, LegalEntityFields.TermsUrl, LegalEntityFields.DataDeletionUrl, LegalEntityFields.Signer]);
+
+        var unit = Guid.NewGuid();
+        var signed = entity with { SignerUnitId = unit, Signer = new SignerDto(Guid.NewGuid(), "Sami", "unit-admin", "Unit admin", "مسؤول", unit, "Development", "التطوير", SignerUnitRules.Name) };
+        LegalEntityCompleteness.MissingForPlatformApps(signed).ShouldBeEmpty();
+        LegalEntityCompleteness.MissingForPlatformApps(null).ShouldContain(LegalEntityFields.Signer);
+        JsonSerializer.Deserialize<LegalEntityDto>(JsonSerializer.Serialize(signed, Web), Web)!.Signer.ShouldBe(signed.Signer);
+    }
+
+    [Fact]
     public void NothingFilledInMissesEveryRequiredField()
     {
         var expected = new[]

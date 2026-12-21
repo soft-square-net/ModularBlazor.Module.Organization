@@ -65,6 +65,8 @@ namespace soft.square.net.WebApi.Modules.Organization.Infrastructure.Data.Migrat
                     ResolvedPersonName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
                     ResolvedUnitId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     ResolvedIsOverride = table.Column<bool>(type: "bit", nullable: false),
+                    SignerUnitId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    SignerJson = table.Column<string>(type: "nvarchar(2000)", maxLength: 2000, nullable: true),
                     ContactEmail = table.Column<string>(type: "nvarchar(254)", maxLength: 254, nullable: true),
                     ContactPhone = table.Column<string>(type: "nvarchar(30)", maxLength: 30, nullable: true),
                     PrivacyPolicyUrl = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),

@@ -166,6 +166,13 @@ namespace soft.square.net.WebApi.Modules.Organization.Infrastructure.Data.Replic
                     b.Property<Guid?>("ResponsibleUnitId")
                         .HasColumnType("RAW(16)");
 
+                    b.Property<string>("SignerJson")
+                        .HasMaxLength(2000)
+                        .HasColumnType("NVARCHAR2(2000)");
+
+                    b.Property<Guid?>("SignerUnitId")
+                        .HasColumnType("RAW(16)");
+
                     b.Property<string>("TaxId")
                         .HasMaxLength(100)
                         .HasColumnType("NVARCHAR2(100)");

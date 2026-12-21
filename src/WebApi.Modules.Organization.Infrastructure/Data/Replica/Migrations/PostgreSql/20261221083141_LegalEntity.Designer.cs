@@ -12,7 +12,7 @@ using soft.square.net.WebApi.Modules.Organization.Infrastructure.Connector;
 namespace soft.square.net.WebApi.Modules.Organization.Infrastructure.Data.Replica.Migrations.PostgreSql
 {
     [DbContext(typeof(ReplicaDbContext))]
-    [Migration("20261221074308_LegalEntity")]
+    [Migration("20261221083141_LegalEntity")]
     partial class LegalEntity
     {
         /// <inheritdoc />
@@ -168,6 +168,13 @@ namespace soft.square.net.WebApi.Modules.Organization.Infrastructure.Data.Replic
                         .HasColumnType("character varying(200)");
 
                     b.Property<Guid?>("ResponsibleUnitId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SignerJson")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<Guid?>("SignerUnitId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("TaxId")
