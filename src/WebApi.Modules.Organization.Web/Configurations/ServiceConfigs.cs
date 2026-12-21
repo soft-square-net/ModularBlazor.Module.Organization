@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using soft.square.net.WebApi.Contracts.Security;
 using soft.square.net.WebApi.Modules.Organization.Infrastructure;
 using soft.square.net.WebApi.Modules.Organization.Infrastructure.Connector;
+using soft.square.net.WebApi.Modules.Organization.UseCases.LegalEntities;
 using soft.square.net.WebApi.Modules.Organization.UseCases.Links;
 using soft.square.net.WebApi.Modules.Organization.UseCases.Memberships;
 using soft.square.net.WebApi.Modules.Organization.UseCases.Seeds;
@@ -35,6 +36,8 @@ public static class ServiceConfigs
             services.AddScoped<MembershipParts>();
             services.AddScoped<SeedAdmins>();
             services.AddScoped<LinkDecisions>();
+            services.AddScoped<LegalEntityScope>();
+            services.AddScoped<LegalEntityResponsible>();
             services.AddScoped<IModuleAccessCheck, CentralAccessCheck>();
         }
         services.AddConnector(options);

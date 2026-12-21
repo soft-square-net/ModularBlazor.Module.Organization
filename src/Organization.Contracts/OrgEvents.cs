@@ -19,6 +19,8 @@ public static class OrgEvents
     public const string PositionChanged = "org.position-changed.v1";
     public const string TenantSeedChanged = "org.tenant-seed-changed.v1";
     public const string TenantLinkChanged = "org.tenant-link-changed.v1";
+    /// <summary>A tenant's legal entity was saved (<see cref="LegalEntityChanged"/>: the whole record).</summary>
+    public const string LegalEntityChanged = "org.legal-entity-changed.v1";
 
     /// <summary>Every unit event.</summary>
     public const string AnyUnitEvent = "org.unit-*.v1";
@@ -27,7 +29,7 @@ public static class OrgEvents
     public const string Any = "org.#";
 
     public static IReadOnlyList<string> All { get; } =
-        [UnitCreated, UnitUpdated, UnitMoved, UnitRemoved, MembershipChanged, PersonChanged, PositionChanged, TenantSeedChanged, TenantLinkChanged];
+        [UnitCreated, UnitUpdated, UnitMoved, UnitRemoved, MembershipChanged, PersonChanged, PositionChanged, TenantSeedChanged, TenantLinkChanged, LegalEntityChanged];
 
     public static string UnitSubject(Guid id) => $"unit:{UnitPaths.Id(id)}";
     public static string MembershipSubject(Guid id) => $"membership:{UnitPaths.Id(id)}";
@@ -35,6 +37,7 @@ public static class OrgEvents
     public static string PositionSubject(Guid id) => $"position:{UnitPaths.Id(id)}";
     public static string SeedSubject(string id) => $"seed:{id}";
     public static string LinkSubject(Guid id) => $"link:{UnitPaths.Id(id)}";
+    public static string LegalEntitySubject(string seedId) => $"legal-entity:{seedId}";
 }
 
 /// <summary>

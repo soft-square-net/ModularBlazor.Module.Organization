@@ -1,4 +1,5 @@
 using soft.square.net.WebApi.Modules.Organization.Core.FeedAggregate;
+using soft.square.net.WebApi.Modules.Organization.Core.LegalEntityAggregate;
 using soft.square.net.WebApi.Modules.Organization.Core.MembershipAggregate;
 using soft.square.net.WebApi.Modules.Organization.Core.OrgAggregate;
 using soft.square.net.WebApi.Modules.Organization.Core.OrgUnitAggregate;
@@ -57,6 +58,17 @@ public static class Mapping
     private static (TenantSeed? From, TenantSeed? To) Sides(TenantLink l, IReadOnlyDictionary<string, TenantSeed>? seeds) =>
         (seeds?.GetValueOrDefault(l.FromSeedId), seeds?.GetValueOrDefault(l.ToSeedId));
 
+    /// <summary>A legal entity as the contract has it; <paramref name="responsible"/> is the person to show (the stored one when null).</summary>
+    public static LegalEntityDto ToDto(this LegalEntity e, LegalEntity.Resolved? responsible = null)
+    {
+        var person = responsible ?? (e.ResolvedPersonId is { } id ? new LegalEntity.Resolved(id, e.ResolvedPersonName ?? "", e.ResolvedUnitId, e.ResolvedIsOverride) : null);
+        return new(e.Id, e.OrgId, e.LegalNameAr, e.LegalNameEn, e.DisplayNameAr, e.DisplayNameEn, e.RegistrationNumber, e.TaxId, e.CountryCode, e.Address,
+            [.. e.Domains.Select(d => new LegalEntityDomainDto(d, d == e.PrimaryDomain))], e.ResponsibleUnitId, e.ResponsiblePersonId, person?.ToPerson(), e.ContactEmail, e.ContactPhone, e.PrivacyPolicyUrl, e.TermsUrl,
+            e.DataDeletionUrl, e.Version, e.UpdatedAt, e.UpdatedBySubject);
+    }
+
+    public static ResponsiblePersonDto ToPerson(this LegalEntity.Resolved r) => new(r.PersonId, r.DisplayName, r.UnitId, r.IsOverride);
+
     public static FeedEntryDto ToDto(this FeedEntry e) => new(e.Id, e.OrgId, e.Type, e.Subject, e.UnitPath, e.OccurredAt, OrgFeed.Parse(e.Data));
 
     private static PlacementDto? Placement(string? server, string? database) =>
@@ -97,6 +109,10 @@ public static class FeedEvents
         feed.Append(s.OrgId, OrgEvents.TenantSeedChanged,
             new TenantSeedChanged(s.Id, s.OrgId, s.RootUnitId, s.Version, s.DeploymentId, s.TenantId, s.Status, s.ReportedVersion),
             OrgEvents.SeedSubject(s.Id), rootUnitPath);
+
+    /// <summary>The whole record as the tenant's replica keeps it: with the responsible person as of this save.</summary>
+    public static void LegalEntityChanged(this OrgFeed feed, LegalEntity e, string? rootUnitPath) =>
+        feed.Append(e.OrgId, OrgEvents.LegalEntityChanged, new LegalEntityChanged(e.ToDto()), OrgEvents.LegalEntitySubject(e.Id), rootUnitPath);
 
     public static void LinkChanged(this OrgFeed feed, TenantLink l, IReadOnlyDictionary<string, TenantSeed>? seeds = null)
     {

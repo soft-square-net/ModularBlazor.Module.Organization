@@ -36,6 +36,7 @@ public sealed class ReplicaDbContext(DbContextOptions<ReplicaDbContext> options,
     public DbSet<PositionReplica> Positions => Set<PositionReplica>();
     public DbSet<MembershipReplica> Memberships => Set<MembershipReplica>();
     public DbSet<LinkReplica> Links => Set<LinkReplica>();
+    public DbSet<LegalEntityReplica> LegalEntity => Set<LegalEntityReplica>();
     public DbSet<SyncState> Sync => Set<SyncState>();
 
     /// <summary>Every time is stored as UTC (<see cref="UtcTimeConventions"/>).</summary>
@@ -109,6 +110,29 @@ public sealed class ReplicaDbContext(DbContextOptions<ReplicaDbContext> options,
             link.Property(l => l.State).HasConversion<string>().HasMaxLength(20);
             link.Property(l => l.Capabilities).HasConversion(JsonLists.Converter<string>(), JsonLists.Comparer<string>());
             link.Property(l => l.DefaultVisibility).HasMaxLength(20);
+        });
+        model.Entity<LegalEntityReplica>(e =>
+        {
+            e.ToTable("replica_legal_entity");
+            e.Property(x => x.SeedId).HasMaxLength(CentralSeed.IdMaxLength).ValueGeneratedNever();
+            e.HasKey(x => x.SeedId);
+            e.Property(x => x.LegalNameAr).HasMaxLength(Rules.NameMaxLength);
+            e.Property(x => x.LegalNameEn).HasMaxLength(Rules.NameMaxLength);
+            e.Property(x => x.DisplayNameAr).HasMaxLength(Rules.NameMaxLength);
+            e.Property(x => x.DisplayNameEn).HasMaxLength(Rules.NameMaxLength);
+            e.Property(x => x.RegistrationNumber).HasMaxLength(Rules.ItemMaxLength);
+            e.Property(x => x.TaxId).HasMaxLength(Rules.ItemMaxLength);
+            e.Property(x => x.CountryCode).HasMaxLength(2);
+            e.Property(x => x.Address).HasMaxLength(Rules.AddressMaxLength);
+            e.Property(x => x.Domains).HasConversion(JsonLists.Converter<string>(), JsonLists.Comparer<string>());
+            e.Property(x => x.PrimaryDomain).HasMaxLength(Rules.DomainMaxLength);
+            e.Property(x => x.ResponsiblePersonName).HasMaxLength(Rules.NameMaxLength);
+            e.Property(x => x.ContactEmail).HasMaxLength(Rules.EmailMaxLength);
+            e.Property(x => x.ContactPhone).HasMaxLength(Rules.PhoneMaxLength);
+            e.Property(x => x.PrivacyPolicyUrl).HasMaxLength(Rules.UrlMaxLength);
+            e.Property(x => x.TermsUrl).HasMaxLength(Rules.UrlMaxLength);
+            e.Property(x => x.DataDeletionUrl).HasMaxLength(Rules.UrlMaxLength);
+            e.Property(x => x.UpdatedBy).HasMaxLength(Rules.SubjectMaxLength);
         });
         model.Entity<SyncState>(sync =>
         {
@@ -220,6 +244,39 @@ public sealed class LinkReplica
     public DateTimeOffset RequestedAt { get; set; }
     public DateTimeOffset? DecidedAt { get; set; }
     public DateTimeOffset? RevokedAt { get; set; }
+}
+
+/// <summary>The tenant's legal entity as the last <c>org.legal-entity-changed.v1</c> event left it (one row at most: this tenant's seed).</summary>
+public sealed class LegalEntityReplica
+{
+    public string SeedId { get; set; } = "";
+    public Guid OrgId { get; set; }
+    public string? LegalNameAr { get; set; }
+    public string? LegalNameEn { get; set; }
+    public string? DisplayNameAr { get; set; }
+    public string? DisplayNameEn { get; set; }
+    public string? RegistrationNumber { get; set; }
+    public string? TaxId { get; set; }
+    public string? CountryCode { get; set; }
+    public string? Address { get; set; }
+    public List<string> Domains { get; set; } = [];
+    public string? PrimaryDomain { get; set; }
+    public Guid? ResponsibleUnitId { get; set; }
+    public Guid? ResponsiblePersonId { get; set; }
+
+    /// <summary>The responsible person as of the last save (see <c>ResponsiblePersonDto</c>).</summary>
+    public Guid? ResolvedPersonId { get; set; }
+    public string? ResponsiblePersonName { get; set; }
+    public Guid? ResolvedUnitId { get; set; }
+    public bool ResolvedIsOverride { get; set; }
+    public string? ContactEmail { get; set; }
+    public string? ContactPhone { get; set; }
+    public string? PrivacyPolicyUrl { get; set; }
+    public string? TermsUrl { get; set; }
+    public string? DataDeletionUrl { get; set; }
+    public int Version { get; set; }
+    public DateTimeOffset? UpdatedAt { get; set; }
+    public string? UpdatedBy { get; set; }
 }
 
 /// <summary>The tenant's place in its org's feed (one row, <see cref="SingleId"/>).</summary>

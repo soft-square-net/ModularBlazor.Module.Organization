@@ -86,6 +86,7 @@ Callers with a tenant the central deployment knows, or with none, are authorized
 | `GET/POST /orgs/{orgId}/seeds`, `PUT .../seeds/{seedId}` | tenant seeds: a unit that gets its own tenant in a deployment; each edit is a new version |
 | `GET /seeds?deployment=`, `POST /seeds/{seedId}/reports` | a deployment's seeds and its connector's status reports (per version, with history) |
 | `GET /orgs/{orgId}/events?after=&take=` | the org's `org.*` v1 event feed, written in the same save as each change |
+| `GET/PUT /orgs/{orgId}/seeds/{seedId}/legal-entity`, `GET .../legal-entity/audit` | the tenant's legal entity (one per seed; `org.legal-entity.read`/`.manage` on its root unit), saved with its `version` and audited ([docs](docs/en/legal-entity.md)) |
 | `GET /orgs/{orgId}/links` | tenant links with their capabilities and settings |
 | `POST /orgs/{orgId}/links`, `POST .../links/{id}/accept`, `.../decline`, `.../revoke`, `PUT .../links/{id}` | request, accept (maybe narrowed), decline, revoke and change a link (`org.links.manage`) |
 
@@ -171,6 +172,7 @@ Every deployment runs it; it is active once `Organization:CentralUrl` names the 
 | `GET /local/units/{unitId}/members` | its memberships (`org.read` on the unit or above it) |
 | `POST /local/people/search` | the user picker's list: people with a current membership, once each, by name, unit (and sub-units) and position; only the units the caller may read (`org.read`); member status and email address from the platform's member search |
 | `GET /local/people/positions` | the org's positions, for the picker's position filter (`org.read` somewhere) |
+| `GET /local/legal-entity` | the tenant's legal entity from its replica (any signed-in caller of the tenant; `ILegalEntityReader`) |
 | `GET /lookups/people` | the lookup `organization.people` (see "User picker") |
 | `GET /lookups/units`, `/lookups/unit-paths`, `/lookups/positions` | the lookups `organization.units`, `organization.unit-paths` and `organization.positions` (see "Lookups") |
 
@@ -242,7 +244,7 @@ publishes the packages to the soft-square-net GitHub Packages feed. A tag that d
 
 | Package | Project | What |
 | --- | --- | --- |
-| `soft.square.net.Organization.Contracts` | `src/Organization.Contracts` | DTOs, `org.*` v1 events, `IOrganizationClient`, `IUnitDirectory`, `UnitScopes`, `UnitCategories`, `OrgLiveTopic`; BCL only |
+| `soft.square.net.Organization.Contracts` | `src/Organization.Contracts` | DTOs, `org.*` v1 events, `IOrganizationClient`, `IUnitDirectory`, `ILegalEntityReader`, `UnitScopes`, `UnitCategories`, `OrgLiveTopic`; BCL only |
 | `soft.square.net.Organization.Client` | `src/WebApi.Modules.Organization.Client` | the typed NSwag client of the API, for callers outside the client module catalog |
 
 **Steps for a release** (the maintainers' decision; nothing in a pull request tags or publishes):
@@ -258,6 +260,16 @@ publishes the packages to the soft-square-net GitHub Packages feed. A tag that d
 
 ### 1.0.0-preview.3 (not released yet)
 
+- **Legal entity per tenant** (Social phase S0b). One record per tenant seed with the legal and display names (Arabic and
+  English), registration/licence number, tax id, country, address, a list of domains (one primary; `PrimaryDomain` on the read record), a responsible person (the head of the
+  org's root unit or of a chosen press-owner unit, or a picked person), a contact mailbox and phone, and the URLs of the
+  privacy, terms and data-deletion pages. Validated, audited (who, when, which fields), saved with a `version`, sent to
+  each tenant's replica as `org.legal-entity-changed.v1`. New permissions `org.legal-entity.read` and
+  `org.legal-entity.manage` (in the Unit admin position of new orgs; add them to existing positions yourself). Contracts:
+  `LegalEntityDto`, `ILegalEntityReader` / `HttpLegalEntityReader`, `LegalEntityCompleteness`, `LocalRoutes.LegalEntity`.
+  New **Legal entity** page. **Database migration `LegalEntity`** on the central database (`legal_entities`,
+  `legal_entity_audit`) and on the replica (`replica_legal_entity`), every engine; existing tenants have no row and read
+  an empty record. See [docs/en/legal-entity.md](docs/en/legal-entity.md).
 - **"Job and units" on My account.** A section on the host's account page lists the signed-in user's own current places
   (org, unit, position, job title), from the new `GET me/memberships`. Needs platform **1.0.0-preview.41** or later.
 - **Names and job titles.** The user's account (the identity service) owns the display name: the People page, the people

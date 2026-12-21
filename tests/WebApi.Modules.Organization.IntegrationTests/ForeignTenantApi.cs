@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
@@ -185,6 +185,38 @@ public sealed class ForeignTenantApi : IAsyncLifetime
 
         (await GetAsync($"orgs/{_news.Id}/events", admin)).StatusCode.ShouldBe(HttpStatusCode.OK);
         (await GetAsync($"orgs/{_other.Id}", admin)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    // --- The legal entity ---
+
+    [Fact]
+    public async Task TheSeedsAdminReadsAndSavesItsTenantsLegalEntityOverHttp()
+    {
+        var admin = Foreign("seed-admin", Branch);
+        var seedId = (await ReadAsync<List<TenantSeedDto>>(await GetAsync($"orgs/{_news.Id}/seeds", admin))).Single().Id;
+        var path = $"orgs/{_news.Id}/seeds/{seedId}/legal-entity";
+
+        var empty = await ReadAsync<LegalEntityDto>(await GetAsync(path, admin));
+        (empty.Version, empty.SeedId).ShouldBe((0, seedId));
+
+        var request = new UpdateLegalEntityRequest("شركة", "Co", null, "Newsdesk", "CR-1", null, "eg", "Cairo", [new("news.example.com", true)], null, null,
+            "legal@example.com", null, "https://news.example.com/privacy", null, null, 0);
+        var saved = await ReadAsync<LegalEntityDto>(await PutAsync(path, request, admin));
+        (saved.Version, saved.CountryCode, saved.UpdatedBy).ShouldBe((1, "EG", "seed-admin"));
+
+        // A stale version is a 409, a bad value a 400 that names it, and the history lists who saved it.
+        (await PutAsync(path, request, admin)).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        var bad = await PutAsync(path, request with { Version = 1, ContactEmail = "nope" }, admin);
+        bad.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await bad.Content.ReadAsStringAsync(Ct)).ShouldContain("email");
+        var audit = await ReadAsync<List<LegalEntityAuditDto>>(await GetAsync(path + "/audit", admin));
+        audit.Single().BySubject.ShouldBe("seed-admin");
+
+        // The manager of a Section below the tenant's root has no right over it; a stranger neither.
+        (await GetAsync(path, Foreign("manager", Branch))).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await PutAsync(path, request with { Version = 1 }, Foreign("manager", Branch))).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await GetAsync(path, Foreign("stranger", Branch))).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await GetAsync($"orgs/{_news.Id}/seeds/nope/legal-entity", admin)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
     // --- A non-member, whatever the token claims ---

@@ -92,6 +92,7 @@ public static class OrgLinks
         ("positions", "Positions"),
         ("seeds", "Tenant seeds"),
         ("links", "Tenant links"),
+        ("legal-entity", "Legal entity"),
         ("settings", "Settings"),
     ];
 

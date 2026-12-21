@@ -1145,6 +1145,146 @@
         }
       }
     },
+    "/api/organization/orgs/{orgId}/seeds/{seedId}/legal-entity": {
+      "get": {
+        "tags": [
+          "Tenant seeds"
+        ],
+        "summary": "The tenant's legal entity; an empty record (version 0) while none was saved (org.legal-entity.read or .manage on the seed's root unit).",
+        "operationId": "Organization_GetLegalEntity",
+        "parameters": [
+          {
+            "name": "orgId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "seedId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegalEntityDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Tenant seeds"
+        ],
+        "summary": "Saves the tenant's legal entity: validated, audited, and sent to the tenant's replica (customer admins, or org.legal-entity.manage on the seed's root unit).",
+        "operationId": "Organization_UpdateLegalEntity",
+        "parameters": [
+          {
+            "name": "orgId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "seedId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLegalEntityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegalEntityDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/organization/orgs/{orgId}/seeds/{seedId}/legal-entity/audit": {
+      "get": {
+        "tags": [
+          "Tenant seeds"
+        ],
+        "summary": "Who changed the tenant's legal entity, when, and which fields (newest first).",
+        "operationId": "Organization_ListLegalEntityAudit",
+        "parameters": [
+          {
+            "name": "orgId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "seedId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "take",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LegalEntityAuditDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/organization/orgs/{orgId}/events": {
       "get": {
         "tags": [
@@ -1731,6 +1871,27 @@
                   "items": {
                     "$ref": "#/components/schemas/LocalPositionDto"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/organization/local/legal-entity": {
+      "get": {
+        "tags": [
+          "Local legal entity"
+        ],
+        "summary": "The tenant's legal entity (from the replica); an empty record (version 0) while none was saved, 404 when the tenant has no org seed.",
+        "operationId": "Organization_GetLocalLegalEntity",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegalEntityDto"
                 }
               }
             }
@@ -2380,6 +2541,261 @@
         }
       },
       "JsonElement": { },
+      "LegalEntityAuditDto": {
+        "required": [
+          "id",
+          "seedId",
+          "at",
+          "byIssuer",
+          "bySubject",
+          "byName",
+          "version",
+          "changes"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "seedId": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "byIssuer": {
+            "type": "string"
+          },
+          "bySubject": {
+            "type": "string"
+          },
+          "byName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LegalEntityFieldChange"
+            }
+          }
+        }
+      },
+      "LegalEntityDomainDto": {
+        "required": [
+          "domain",
+          "isPrimary"
+        ],
+        "type": "object",
+        "properties": {
+          "domain": {
+            "type": "string"
+          },
+          "isPrimary": {
+            "type": "boolean"
+          }
+        }
+      },
+      "LegalEntityDto": {
+        "required": [
+          "seedId",
+          "orgId",
+          "legalNameAr",
+          "legalNameEn",
+          "displayNameAr",
+          "displayNameEn",
+          "registrationNumber",
+          "taxId",
+          "countryCode",
+          "address",
+          "domains",
+          "responsibleUnitId",
+          "responsiblePersonId",
+          "responsiblePerson",
+          "contactEmail",
+          "contactPhone",
+          "privacyPolicyUrl",
+          "termsUrl",
+          "dataDeletionUrl",
+          "version",
+          "updatedAt",
+          "updatedBy"
+        ],
+        "type": "object",
+        "properties": {
+          "seedId": {
+            "type": "string"
+          },
+          "orgId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "legalNameAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "legalNameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "displayNameAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "displayNameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "registrationNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "taxId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "countryCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "address": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "domains": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LegalEntityDomainDto"
+            }
+          },
+          "responsibleUnitId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "responsiblePersonId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "responsiblePerson": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ResponsiblePersonDto"
+              }
+            ]
+          },
+          "contactEmail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contactPhone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "privacyPolicyUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "termsUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dataDeletionUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "updatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "updatedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "primaryDomain": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "LegalEntityFieldChange": {
+        "required": [
+          "field",
+          "old",
+          "new"
+        ],
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "old": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "new": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "LinkSettings": {
         "type": "object",
         "properties": {
@@ -2984,6 +3400,34 @@
           }
         }
       },
+      "ResponsiblePersonDto": {
+        "required": [
+          "personId",
+          "displayName",
+          "unitId",
+          "isOverride"
+        ],
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "isOverride": {
+            "type": "boolean"
+          }
+        }
+      },
       "SeedReportRequest": {
         "required": [
           "version",
@@ -3407,6 +3851,135 @@
           }
         }
       },
+      "UpdateLegalEntityRequest": {
+        "required": [
+          "legalNameAr",
+          "legalNameEn",
+          "displayNameAr",
+          "displayNameEn",
+          "registrationNumber",
+          "taxId",
+          "countryCode",
+          "address",
+          "domains",
+          "responsibleUnitId",
+          "responsiblePersonId",
+          "contactEmail",
+          "contactPhone",
+          "privacyPolicyUrl",
+          "termsUrl",
+          "dataDeletionUrl",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "legalNameAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "legalNameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "displayNameAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "displayNameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "registrationNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "taxId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "countryCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "address": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "domains": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/LegalEntityDomainDto"
+            }
+          },
+          "responsibleUnitId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "responsiblePersonId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "contactEmail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contactPhone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "privacyPolicyUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "termsUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dataDeletionUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "UpdateLinkRequest": {
         "required": [
           "capabilities"
@@ -3716,6 +4289,9 @@
     },
     {
       "name": "Local people"
+    },
+    {
+      "name": "Local legal entity"
     },
     {
       "name": "Local links"

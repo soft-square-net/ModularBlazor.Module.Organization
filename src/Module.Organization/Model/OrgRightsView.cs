@@ -10,6 +10,8 @@ public static class OrgPermissionNames
     public const string MembersManage = "org.members.manage";
     public const string SeedsManage = "org.seeds.manage";
     public const string LinksManage = "org.links.manage";
+    public const string LegalEntityManage = "org.legal-entity.manage";
+    public const string LegalEntityRead = "org.legal-entity.read";
 }
 
 /// <summary>Who the signed-in user is for the central service: the token's issuer and subject, and the platform-admin role.</summary>

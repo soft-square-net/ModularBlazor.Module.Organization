@@ -13,6 +13,8 @@ public static class OrganizationPermissions
     public const string MembersManage = OrgPermissions.MembersManage;
     public const string SeedsManage = OrgPermissions.SeedsManage;
     public const string LinksManage = OrgPermissions.LinksManage;
+    public const string LegalEntityManage = OrgPermissions.LegalEntityManage;
+    public const string LegalEntityRead = OrgPermissions.LegalEntityRead;
     public const string Read = OrgPermissions.Read;
 
     public static IReadOnlyList<PermissionDefinition> All { get; } =
@@ -21,6 +23,8 @@ public static class OrganizationPermissions
         new(UnitsManage, "Create, edit, move and remove the units of a subtree (on unit:{id})."),
         new(MembersManage, "Add, change and end the memberships of a subtree (on unit:{id})."),
         new(SeedsManage, "Edit the tenant seeds owned by the units of a subtree (on unit:{id})."),
-        new(LinksManage, "Request, accept, change and revoke the tenant links of the units of a subtree (on unit:{id}).")
+        new(LinksManage, "Request, accept, change and revoke the tenant links of the units of a subtree (on unit:{id})."),
+        new(LegalEntityManage, "Edit the legal entity of the tenants owned by the units of a subtree (on unit:{id})."),
+        new(LegalEntityRead, "Read the legal entity of the tenants owned by the units of a subtree, and its audit trail (on unit:{id}).")
     ];
 }

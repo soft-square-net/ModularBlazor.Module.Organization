@@ -52,7 +52,8 @@ public sealed class PositionDefinition : AggregateRoot<Guid>
     public static IReadOnlyList<PositionDefinition> Defaults(Guid orgId, DateTimeOffset now) =>
     [
         Create(orgId, UnitAdminKey, "Unit admin", "مسؤول الوحدة",
-            [OrgPermissions.Read, OrgPermissions.UnitsManage, OrgPermissions.MembersManage, OrgPermissions.SeedsManage, OrgPermissions.LinksManage], now),
+            [OrgPermissions.Read, OrgPermissions.UnitsManage, OrgPermissions.MembersManage, OrgPermissions.SeedsManage, OrgPermissions.LinksManage,
+                OrgPermissions.LegalEntityManage, OrgPermissions.LegalEntityRead], now),
         Create(orgId, ManagerKey, "Manager", "مدير", [OrgPermissions.Read, OrgPermissions.UnitsManage, "shifts.manage"], now)
     ];
 

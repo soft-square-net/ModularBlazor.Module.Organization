@@ -1,0 +1,294 @@
+@page "/organization/legal-entity"
+@inherits OrgPageBase
+
+@*
+  A tenant's legal entity (GET/PUT .../seeds/{seedId}/legal-entity): who runs the site in law. One record per tenant,
+  kept by the central service and copied to the tenant. The privacy, terms and data-deletion pages and the social
+  Connect buttons read it. Every field is optional here; the completeness line says what a Connect still needs.
+  Editing needs org.legal-entity.manage on the tenant's root unit (customer admins always may); the history shows
+  who changed what and when. The responsible person is the head of a unit (the org's root unit when none is chosen),
+  as of the last save, or a person chosen by hand.
+*@
+
+<PageHeader Title="@L["Legal entity"]" />
+
+<div class="mud-container og-page">
+  <OrgBar Orgs="Orgs" Org="Org" Current="legal-entity" />
+
+  @if (Error is not null)
+  {
+    <p class="mud-typography mud-typography-body2 og-error" role="alert">@Error</p>
+  }
+
+  @if (Org is null)
+  {
+    <p class="mud-typography mud-typography-body2 og-muted">@(Orgs is null ? L["Loading…"] : L["Choose an organization."])</p>
+  }
+  else
+  {
+    <header class="og-header">
+      <p class="mud-typography mud-typography-body1 og-muted">
+        @L["Who runs this tenant's news site in law. The privacy, terms and data-deletion pages and the social Connect buttons use it."]
+      </p>
+      <div class="og-actions">
+        <button type="button" class="mud-button-root mud-button-outlined mud-button-primary mud-button-medium" @onclick="ReloadAsync" disabled="@Busy">@L["Refresh"]</button>
+      </div>
+    </header>
+
+    @if (_seeds.Count == 0)
+    {
+      <p class="mud-typography mud-typography-body2 og-muted">@L["No tenants yet: a legal entity belongs to a tenant seed."]</p>
+    }
+    else
+    {
+      <div class="mud-input-control og-bar__org">
+        <label class="mud-input-label" for="og-le-seed">@L["Tenant"]</label>
+        <div class="mud-input-wrapper mud-input-wrapper--select">
+          <select id="og-le-seed" class="mud-input-slot" value="@_seedId" @onchange="OnSeedAsync">
+            @foreach (var seed in _seeds)
+            {
+              <option value="@seed.Id">@seed.Name (@seed.TenantId)</option>
+            }
+          </select>
+        </div>
+      </div>
+    }
+
+    @if (_form is { } f && _saved is { } saved)
+    {
+      var missing = f.Missing(saved.ResponsiblePerson is not null);
+      <article class="mud-paper mud-elevation-1 og-card">
+        <header class="og-card__head">
+          <h2 class="mud-typography mud-typography-h6">@L["Completeness"]</h2>
+          @if (missing.Count == 0)
+          {
+            <Chip Tone="success">@L["Complete"]</Chip>
+          }
+          else
+          {
+            <Chip Tone="warning">@L["Missing: {0}", string.Join(", ", missing.Select(m => L[LegalEntityView.FieldText(m)].Value))]</Chip>
+          }
+        </header>
+        <p class="mud-typography mud-typography-body2 og-muted">
+          @if (saved.Version == 0)
+          {
+            @L["Not saved yet."]
+          }
+          else
+          {
+            @L["Version {0}, saved {1} by {2}.", saved.Version, When(saved.UpdatedAt), saved.UpdatedBy ?? "—"]
+          }
+        </p>
+      </article>
+
+      <fieldset class="og-fieldset" disabled="@(!_canManage)">
+        <legend class="mud-input-label">@L["Names"]</legend>
+        <div class="og-grid">
+          @Text("og-le-lnar", L["Legal name (Arabic)"], f.LegalNameAr, v => f.LegalNameAr = v, "auto", rtl: true)
+          @Text("og-le-lnen", L["Legal name (English)"], f.LegalNameEn, v => f.LegalNameEn = v, "auto")
+          @Text("og-le-dnar", L["Display name (Arabic)"], f.DisplayNameAr, v => f.DisplayNameAr = v, "auto", rtl: true)
+          @Text("og-le-dnen", L["Display name (English)"], f.DisplayNameEn, v => f.DisplayNameEn = v, "auto")
+        </div>
+      </fieldset>
+
+      <fieldset class="og-fieldset" disabled="@(!_canManage)">
+        <legend class="mud-input-label">@L["Registration"]</legend>
+        <div class="og-grid">
+          @Text("og-le-reg", L["Registration or licence number"], f.RegistrationNumber, v => f.RegistrationNumber = v, "ltr")
+          @Text("og-le-tax", L["Tax id"], f.TaxId, v => f.TaxId = v, "ltr")
+          @Text("og-le-country", L["Country"], f.CountryCode, v => f.CountryCode = v, "ltr", hint: L["A two-letter ISO code, like EG or SA."])
+          <div class="mud-input-control og-wide">
+            <label class="mud-input-label" for="og-le-address">@L["Address"]</label>
+            <div class="mud-input-wrapper"><input id="og-le-address" class="mud-input-slot" dir="auto" maxlength="500" value="@f.Address" @onchange="e => f.Address = e.Value?.ToString()" /></div>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="og-fieldset" disabled="@(!_canManage)">
+        <legend class="mud-input-label">@L["Domains"]</legend>
+        <p class="mud-input-helper-text">@L["Like news.example.com, without http:// or a path. One is the primary domain: the platform pages are hosted there."]</p>
+        @for (var i = 0; i < f.Domains.Count; i++)
+        {
+          var row = f.Domains[i];
+          var n = i;
+          <div class="og-grid">
+            @Text("og-le-domain-" + n, L["Domain"], row.Domain, v => row.Domain = v, "ltr")
+            <label class="mud-typography-body2">
+              <input type="radio" name="og-le-primary" id="@("og-le-primary-" + n)" checked="@row.IsPrimary" @onchange="() => f.MakePrimary(row)" /> @L["Primary domain"]
+            </label>
+            <button type="button" class="mud-button-root mud-button mud-button-text" id="@("og-le-domain-remove-" + n)" @onclick="() => f.RemoveDomain(row)">@L["Remove"]</button>
+          </div>
+        }
+        <button type="button" class="mud-button-root mud-button mud-button-outlined" id="og-le-domain-add" @onclick="f.AddDomain">@L["Add domain"]</button>
+      </fieldset>
+
+      <fieldset class="og-fieldset" disabled="@(!_canManage)">
+        <legend class="mud-input-label">@L["Responsible person"]</legend>
+        <p class="mud-input-helper-text">
+          @if (saved.ResponsiblePerson is { } who)
+          {
+            @(who.IsOverride ? L["Now: {0} (chosen by hand).", who.DisplayName] : L["Now: {0}, head of the unit.", who.DisplayName])
+          }
+          else
+          {
+            @L["Nobody yet: the unit has no head, and nobody is chosen."]
+          }
+          @L["Save again to follow a change of the unit's head."]
+        </p>
+        <div class="og-grid">
+          <div class="mud-input-control">
+            <label class="mud-input-label" for="og-le-unit">@L["Unit whose head is responsible"]</label>
+            <div class="mud-input-wrapper mud-input-wrapper--select">
+              <select id="og-le-unit" class="mud-input-slot" value="@(f.ResponsibleUnitId?.ToString() ?? "")"
+                      @onchange="e => f.ResponsibleUnitId = Guid.TryParse(e.Value?.ToString(), out var id) ? id : null">
+                <option value="">@L["The organization head (the root unit)"]</option>
+                @foreach (var node in _tree?.All() ?? [])
+                {
+                  <option value="@node.Unit.Id">@(new string(' ', node.Level * 2))@Name(node.Unit.NameEn, node.Unit.NameAr)</option>
+                }
+              </select>
+            </div>
+            <div class="mud-input-helper-text">@L["The press-owner unit, or none for the organization head."]</div>
+          </div>
+          <div class="mud-input-control">
+            <label class="mud-input-label">@L["Person instead of the head"]</label>
+            <PersonAutocomplete People="_persons" Value="f.ResponsiblePersonId" ValueChanged="id => f.ResponsiblePersonId = id"
+                                Placeholder="@L["Type a name to choose a person…"]" Disabled="@(!_canManage)" />
+            <div class="mud-input-helper-text">@L["Leave empty to follow the head."]</div>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="og-fieldset" disabled="@(!_canManage)">
+        <legend class="mud-input-label">@L["Contact"]</legend>
+        <div class="og-grid">
+          @Text("og-le-email", L["Contact email"], f.ContactEmail, v => f.ContactEmail = v, "ltr", hint: L["A shared mailbox, like legal@ or press@, not a person's."])
+          @Text("og-le-phone", L["Contact phone"], f.ContactPhone, v => f.ContactPhone = v, "ltr")
+        </div>
+      </fieldset>
+
+      <fieldset class="og-fieldset" disabled="@(!_canManage)">
+        <legend class="mud-input-label">@L["Public pages"]</legend>
+        <p class="mud-input-helper-text">@L["https:// addresses. Optional: the Social module can fill them in when it publishes the pages."]</p>
+        <div class="og-grid">
+          @Text("og-le-privacy", L["Privacy policy URL"], f.PrivacyPolicyUrl, v => f.PrivacyPolicyUrl = v, "ltr")
+          @Text("og-le-terms", L["Terms URL"], f.TermsUrl, v => f.TermsUrl = v, "ltr")
+          @Text("og-le-deletion", L["Data-deletion URL"], f.DataDeletionUrl, v => f.DataDeletionUrl = v, "ltr")
+        </div>
+      </fieldset>
+
+      @if (_canManage)
+      {
+        <div class="og-actions">
+          <button type="button" class="mud-button-root mud-button-filled mud-button-primary mud-button-medium" @onclick="SaveAsync" disabled="@Busy">@L["Save"]</button>
+        </div>
+      }
+      else
+      {
+        <p class="mud-typography mud-typography-body2 og-muted">@L["You may read this, not change it."]</p>
+      }
+
+      <details class="og-history">
+        <summary class="mud-typography-subtitle2">@L["History ({0})", _audit.Count]</summary>
+        @if (_audit.Count == 0)
+        {
+          <p class="mud-typography mud-typography-body2 og-muted">@L["Nothing was saved yet."]</p>
+        }
+        <ol class="og-timeline">
+          @foreach (var entry in _audit)
+          {
+            <li>
+              <span class="mud-typography-body2">@When(entry.At) · @(entry.ByName ?? entry.BySubject) · @L["version {0}", entry.Version]</span>
+              @if (entry.Changes.Count == 0)
+              {
+                <span class="mud-typography-caption og-muted">@L["The responsible person was refreshed."]</span>
+              }
+              @foreach (var change in entry.Changes)
+              {
+                <span class="mud-typography-caption" dir="auto">@L[LegalEntityView.FieldText(change.Field)]: <span class="og-muted">@(change.Old ?? "—")</span> → @(change.New ?? "—")</span>
+              }
+            </li>
+          }
+        </ol>
+      </details>
+    }
+  }
+</div>
+
+@code {
+  protected override string PageKey => "legal-entity";
+
+  private IReadOnlyList<TenantSeedDto> _seeds = [];
+  private IReadOnlyList<PersonDto> _persons = [];
+  private IReadOnlyList<LegalEntityAuditDto> _audit = [];
+  private UnitTree? _tree;
+  private string? _seedId;
+  private LegalEntityDto? _saved;
+  private LegalEntityForm? _form;
+  private bool _canManage;
+
+  protected override Task LoadOrgAsync(OrgDto org) => ReloadAsync();
+
+  private async Task ReloadAsync()
+  {
+    if (Org is not { } org) return;
+    await RunAsync(async () =>
+    {
+      var seeds = Api.ListSeedsAsync(org.Id);
+      var persons = Api.ListPersonsAsync(org.Id);
+      var units = Api.ListUnitsAsync(org.Id);
+      _seeds = [.. (await seeds).OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)];
+      _persons = await persons;
+      _tree = UnitTree.Build(await units);
+    }, toast: false);
+    await LoadRightsAsync(org, [.. _tree?.All().Select(n => n.Unit) ?? []], _persons);
+    if (_seeds.All(s => s.Id != _seedId)) _seedId = _seeds.FirstOrDefault()?.Id;
+    await LoadSeedAsync();
+  }
+
+  private async Task OnSeedAsync(ChangeEventArgs e)
+  {
+    _seedId = e.Value?.ToString();
+    await LoadSeedAsync();
+  }
+
+  private async Task LoadSeedAsync()
+  {
+    _saved = null;
+    _form = null;
+    _audit = [];
+    if (Org is not { } org || _seeds.FirstOrDefault(s => s.Id == _seedId) is not { } seed) return;
+    var root = _tree?.Find(seed.RootUnitId)?.Unit;
+    _canManage = root is not null && Rights.Can(OrgPermissionNames.LegalEntityManage, root.Path);
+    await RunAsync(async () =>
+    {
+      _saved = await Api.GetLegalEntityAsync(org.Id, seed.Id);
+      _form = LegalEntityForm.From(_saved);
+      _audit = await Api.ListLegalEntityAuditAsync(org.Id, seed.Id);
+    }, toast: false);
+  }
+
+  private async Task SaveAsync()
+  {
+    if (_form is not { } form || Org is not { } org || _seedId is not { } seedId) return;
+    await RunAsync(async () =>
+    {
+      _saved = await Api.UpdateLegalEntityAsync(org.Id, seedId, form.ToRequest());
+      _form = LegalEntityForm.From(_saved);
+      _audit = await Api.ListLegalEntityAuditAsync(org.Id, seedId);
+      await MudTail.ToastAsync(L["Legal entity saved (version {0}).", _saved.Version], "success");
+    });
+  }
+
+  private RenderFragment Text(string id, string label, string? value, Action<string?> set, string dir, string? hint = null, bool rtl = false) => __builder =>
+  {
+    <div class="mud-input-control">
+      <label class="mud-input-label" for="@id">@label</label>
+      <div class="mud-input-wrapper"><input id="@id" class="mud-input-slot" dir="@dir" lang="@(rtl ? "ar" : null)" maxlength="500" value="@value" @onchange="e => set(e.Value?.ToString())" /></div>
+      @if (hint is not null)
+      {
+        <div class="mud-input-helper-text">@hint</div>
+      }
+    </div>
+  };
+}

@@ -80,6 +80,8 @@ public sealed class OrganizationDatabase : IDisposable
         services.AddScoped<MembershipParts>();
         services.AddScoped<SeedAdmins>();
         services.AddScoped<soft.square.net.WebApi.Modules.Organization.UseCases.Links.LinkDecisions>();
+        services.AddScoped<soft.square.net.WebApi.Modules.Organization.UseCases.LegalEntities.LegalEntityScope>();
+        services.AddScoped<soft.square.net.WebApi.Modules.Organization.UseCases.LegalEntities.LegalEntityResponsible>();
         services.AddSingleton(Options.Create(new OrganizationOptions { Mode = OrganizationMode.Central, MaxFeedPage = 50 }));
         services.AddSingleton<soft.square.net.WebApi.Contracts.Live.ILiveNotifier>(Live);
     }

@@ -86,6 +86,74 @@ public static partial class Rules
         return value;
     }
 
+    // ---- Legal entity texts -------------------------------------------------------------------------------------
+
+    public const int EmailMaxLength = 254;
+    public const int DomainMaxLength = 253;
+    public const int UrlMaxLength = 500;
+    public const int AddressMaxLength = 500;
+    public const int PhoneMaxLength = 30;
+
+    /// <summary>An ISO 3166-1 alpha-2 country code (two letters, any case in, uppercase out), or null when blank.</summary>
+    public static string? CountryCode(string? code)
+    {
+        var value = code?.Trim();
+        if (string.IsNullOrEmpty(value)) return null;
+        if (!CountryText().IsMatch(value)) throw new DomainException("A country is a two-letter ISO code, like EG or SA.");
+        return value.ToUpperInvariant();
+    }
+
+    /// <summary>An email address (one mailbox: no names, no list), lowercase, or null when blank.</summary>
+    public static string? Email(string? email, string what)
+    {
+        var value = Optional(email, what, EmailMaxLength)?.ToLowerInvariant();
+        if (value is null) return null;
+        if (!EmailText().IsMatch(value)) throw new DomainException($"{what} is not an email address.");
+        return value;
+    }
+
+    /// <summary>A host name: letters (any script) and digits in labels joined by dots, no scheme, port or path; lowercase; or null when blank.</summary>
+    public static string? Domain(string? domain, string what)
+    {
+        var value = Optional(domain, what, DomainMaxLength)?.ToLowerInvariant();
+        if (value is null) return null;
+        if (!DomainText().IsMatch(value) || value.Split('.').Any(label => label.Length > 63))
+            throw new DomainException($"{what} is a domain like news.example.com: no http://, port or path.");
+        return value;
+    }
+
+    /// <summary>An absolute https URL, or null when blank.</summary>
+    public static string? HttpsUrl(string? url, string what)
+    {
+        var value = Optional(url, what, UrlMaxLength);
+        if (value is null) return null;
+        if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps || string.IsNullOrEmpty(uri.Host) || value.Any(char.IsWhiteSpace))
+            throw new DomainException($"{what} is a full https:// address.");
+        return value;
+    }
+
+    /// <summary>A phone number: an optional +, then digits with spaces, dashes and brackets, 5 to 15 digits; or null when blank.</summary>
+    public static string? Phone(string? phone, string what)
+    {
+        var value = Optional(phone, what, PhoneMaxLength);
+        if (value is null) return null;
+        var digits = value.Count(char.IsAsciiDigit);
+        if (!PhoneText().IsMatch(value) || digits is < 5 or > 15) throw new DomainException($"{what} is a phone number like +20 2 1234 5678.");
+        return value;
+    }
+
+    [GeneratedRegex("^[A-Za-z]{2}$")]
+    private static partial Regex CountryText();
+
+    [GeneratedRegex(@"^[^@\s,;<>()\[\]\\:""]+@[^@\s,;<>()\[\]\\:""]+\.[^@\s,;<>()\[\]\\:""]+$")]
+    private static partial Regex EmailText();
+
+    [GeneratedRegex(@"^([\p{L}\p{N}]([\p{L}\p{N}-]*[\p{L}\p{N}])?\.)+[\p{L}\p{N}]([\p{L}\p{N}-]*[\p{L}\p{N}])?$")]
+    private static partial Regex DomainText();
+
+    [GeneratedRegex(@"^\+?[0-9 ()\-]+$")]
+    private static partial Regex PhoneText();
+
     [GeneratedRegex("^[a-z0-9][a-z0-9-]{0,39}$")]
     private static partial Regex KeyText();
 

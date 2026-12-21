@@ -19,6 +19,12 @@ public static class OrgPermissions
     /// <summary>Request, accept, decline, change and revoke the tenant links of a subtree (the link's own unit).</summary>
     public const string LinksManage = "org.links.manage";
 
+    /// <summary>Edit the legal entity (who runs the site in law) of the tenant whose root unit is in a subtree.</summary>
+    public const string LegalEntityManage = "org.legal-entity.manage";
+
+    /// <summary>Read that legal entity and its audit trail (managers can too).</summary>
+    public const string LegalEntityRead = "org.legal-entity.read";
+
     /// <summary>Read the org's units and members (every person of the org can, without this).</summary>
     public const string Read = "org.read";
 }
