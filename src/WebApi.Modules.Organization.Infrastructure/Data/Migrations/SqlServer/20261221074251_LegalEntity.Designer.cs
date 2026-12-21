@@ -13,7 +13,7 @@ using soft.square.net.WebApi.Modules.Organization.Infrastructure.Data;
 namespace soft.square.net.WebApi.Modules.Organization.Infrastructure.Data.Migrations.SqlServer
 {
     [DbContext(typeof(OrganizationDbContext))]
-    [Migration("20261221073001_LegalEntity")]
+    [Migration("20261221074251_LegalEntity")]
     partial class LegalEntity
     {
         /// <inheritdoc />
@@ -103,6 +103,10 @@ namespace soft.square.net.WebApi.Modules.Organization.Infrastructure.Data.Migrat
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<string>("Domains")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("LegalNameAr")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
@@ -113,6 +117,10 @@ namespace soft.square.net.WebApi.Modules.Organization.Infrastructure.Data.Migrat
 
                     b.Property<Guid>("OrgId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PrimaryDomain")
+                        .HasMaxLength(253)
+                        .HasColumnType("nvarchar(253)");
 
                     b.Property<string>("PrivacyPolicyUrl")
                         .HasMaxLength(500)
@@ -165,10 +173,6 @@ namespace soft.square.net.WebApi.Modules.Organization.Infrastructure.Data.Migrat
                     b.Property<int>("Version")
                         .IsConcurrencyToken()
                         .HasColumnType("int");
-
-                    b.Property<string>("WebsiteDomain")
-                        .HasMaxLength(253)
-                        .HasColumnType("nvarchar(253)");
 
                     b.HasKey("Id");
 

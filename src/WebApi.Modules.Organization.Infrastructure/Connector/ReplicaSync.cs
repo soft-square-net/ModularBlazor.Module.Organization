@@ -402,7 +402,8 @@ public sealed class ReplicaSync(
         row.TaxId = e.TaxId;
         row.CountryCode = e.CountryCode;
         row.Address = e.Address;
-        row.WebsiteDomain = e.WebsiteDomain;
+        row.Domains = [.. (e.Domains ?? []).Select(d => d.Domain)];
+        row.PrimaryDomain = e.PrimaryDomain;
         row.ResponsibleUnitId = e.ResponsibleUnitId;
         row.ResponsiblePersonId = e.ResponsiblePersonId;
         row.ResolvedPersonId = e.ResponsiblePerson?.PersonId;

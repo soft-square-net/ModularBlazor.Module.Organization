@@ -89,8 +89,8 @@ public class LegalEntityRules
     [InlineData("12-34-ab-56")]
     public void ABrokenPhoneIsRefused(string input) => Should.Throw<DomainException>(() => Rules.Phone(input, "Phone"));
 
-    private static UpdateLegalEntityRequest Request(int version = 0, string? legalEn = "Daily News Co.", string? country = "eg") =>
-        new(null, legalEn, null, "Daily", "CR-1", null, country, null, "News.example.com", null, null, "legal@example.com", null, null, null, null, version);
+    private static UpdateLegalEntityRequest Request(int version = 0, string? legalEn = "Daily News Co.", string? country = "eg", IReadOnlyList<LegalEntityDomainDto>? domains = null) =>
+        new(null, legalEn, null, "Daily", "CR-1", null, country, null, domains ?? [new("News.example.com", false)], null, null, "legal@example.com", null, null, null, null, version);
 
     [Fact]
     public void TheFirstSaveCreatesVersionOneAndListsEveryFilledFieldAsChanged()
@@ -98,10 +98,32 @@ public class LegalEntityRules
         var (entity, changes) = LegalEntity.Apply(null, Guid.NewGuid(), "seed-1", Request(), null, "https://id.test", "admin", Now);
 
         (entity.Id, entity.Version, entity.CreatedAt, entity.UpdatedAt, entity.UpdatedBySubject).ShouldBe(("seed-1", 1, Now, Now, "admin"));
-        (entity.CountryCode, entity.WebsiteDomain).ShouldBe(("EG", "news.example.com"));
+        (entity.CountryCode, entity.PrimaryDomain).ShouldBe(("EG", "news.example.com"));
+        entity.Domains.ShouldBe(["news.example.com"]);
         changes.Select(c => c.Field).ShouldBe([
             LegalEntityFields.LegalNameEn, LegalEntityFields.DisplayNameEn, LegalEntityFields.RegistrationNumber, LegalEntityFields.CountryCode,
-            LegalEntityFields.WebsiteDomain, LegalEntityFields.ContactEmail]);
+            LegalEntityFields.Domains, LegalEntityFields.ContactEmail]);
+    }
+
+    private static LegalEntity Save(params LegalEntityDomainDto[] domains) =>
+        LegalEntity.Apply(null, Guid.NewGuid(), "seed-1", Request(domains: domains), null, "https://id.test", "admin", Now).Entity;
+
+    [Fact]
+    public void TheFirstDomainIsPrimaryWhenNoneIsFlaggedAndAFlaggedOneWins()
+    {
+        Save(new LegalEntityDomainDto("a.com", false), new LegalEntityDomainDto("b.com", false)).PrimaryDomain.ShouldBe("a.com");
+        var entity = Save(new LegalEntityDomainDto("a.com", false), new LegalEntityDomainDto("B.com", true), new LegalEntityDomainDto("a.com", false), new LegalEntityDomainDto(" ", false));
+        entity.Domains.ShouldBe(["a.com", "b.com"]);
+        entity.PrimaryDomain.ShouldBe("b.com");
+        Save().PrimaryDomain.ShouldBeNull();
+    }
+
+    [Fact]
+    public void TwoPrimaryDomainsOrTooManyOrABrokenOneAreRefused()
+    {
+        Should.Throw<DomainException>(() => Save(new LegalEntityDomainDto("a.com", true), new LegalEntityDomainDto("b.com", true)));
+        Should.Throw<DomainException>(() => Save(Enumerable.Range(0, 21).Select(i => new LegalEntityDomainDto($"d{i}.com", false)).ToArray()));
+        Should.Throw<DomainException>(() => Save(new LegalEntityDomainDto("https://a.com", true)));
     }
 
     [Fact]

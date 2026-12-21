@@ -11,6 +11,7 @@ public sealed class LegalEntity : AggregateRoot<string>
     public const int IdMaxLength = TenantSeedAggregate.TenantSeed.IdMaxLength;
     public const int NameMaxLength = Rules.NameMaxLength;
     public const int NumberMaxLength = Rules.ItemMaxLength;
+    public const int MaxDomains = 20;
 
     private LegalEntity() { } // EF Core
 
@@ -23,7 +24,13 @@ public sealed class LegalEntity : AggregateRoot<string>
     public string? TaxId { get; private set; }
     public string? CountryCode { get; private set; }
     public string? Address { get; private set; }
-    public string? WebsiteDomain { get; private set; }
+
+    /// <summary>The tenant's domains, lowercase, in the order saved.</summary>
+    public List<string> Domains { get; private set; } = [];
+
+    /// <summary>The primary domain: one of <see cref="Domains"/>; null while there are none.</summary>
+    public string? PrimaryDomain { get; private set; }
+
 
     /// <summary>The unit whose head is responsible; null is the org's root unit.</summary>
     public Guid? ResponsibleUnitId { get; private set; }
@@ -78,7 +85,7 @@ public sealed class LegalEntity : AggregateRoot<string>
             TaxId = Rules.Optional(request.TaxId, "The tax id", NumberMaxLength),
             CountryCode = Rules.CountryCode(request.CountryCode),
             Address = Rules.Optional(request.Address, "The address", Rules.AddressMaxLength),
-            WebsiteDomain = Rules.Domain(request.WebsiteDomain, "The website domain"),
+
             ResponsibleUnitId = request.ResponsibleUnitId,
             ResponsiblePersonId = request.ResponsiblePersonId,
             ContactEmail = Rules.Email(request.ContactEmail, "The contact email"),
@@ -87,6 +94,8 @@ public sealed class LegalEntity : AggregateRoot<string>
             TermsUrl = Rules.HttpsUrl(request.TermsUrl, "The terms URL"),
             DataDeletionUrl = Rules.HttpsUrl(request.DataDeletionUrl, "The data-deletion URL")
         };
+
+        (next.Domains, next.PrimaryDomain) = ParseDomains(request.Domains);
 
         var changes = Diff(entity, next);
         if (entity is not null && changes.Count == 0 && Same(entity, responsible)) return (entity, []);
@@ -111,10 +120,32 @@ public sealed class LegalEntity : AggregateRoot<string>
     private void CopyFrom(LegalEntity o)
     {
         LegalNameAr = o.LegalNameAr; LegalNameEn = o.LegalNameEn; DisplayNameAr = o.DisplayNameAr; DisplayNameEn = o.DisplayNameEn;
-        RegistrationNumber = o.RegistrationNumber; TaxId = o.TaxId; CountryCode = o.CountryCode; Address = o.Address; WebsiteDomain = o.WebsiteDomain;
+        RegistrationNumber = o.RegistrationNumber; TaxId = o.TaxId; CountryCode = o.CountryCode; Address = o.Address; Domains = [.. o.Domains]; PrimaryDomain = o.PrimaryDomain;
         ResponsibleUnitId = o.ResponsibleUnitId; ResponsiblePersonId = o.ResponsiblePersonId;
         ContactEmail = o.ContactEmail; ContactPhone = o.ContactPhone;
         PrivacyPolicyUrl = o.PrivacyPolicyUrl; TermsUrl = o.TermsUrl; DataDeletionUrl = o.DataDeletionUrl;
+    }
+
+    private static string? DomainsText(LegalEntity? e) =>
+        e is null || e.Domains.Count == 0 ? null : string.Join(", ", e.Domains.Select(d => d == e.PrimaryDomain ? $"{d} (primary)" : d));
+
+    /// <summary>
+    /// The domains as saved: each a valid host name in lowercase, duplicates dropped, at most <see cref="MaxDomains"/>. At most
+    /// one is flagged primary (a duplicate's flag counts); when none is, the first is.
+    /// </summary>
+    private static (List<string> Domains, string? Primary) ParseDomains(IReadOnlyList<LegalEntityDomainDto>? requested)
+    {
+        var list = new List<string>();
+        var flagged = new List<string>();
+        foreach (var item in requested ?? [])
+        {
+            if (Rules.Domain(item.Domain, "A domain") is not { } domain) continue;
+            if (!list.Contains(domain)) list.Add(domain);
+            if (item.IsPrimary && !flagged.Contains(domain)) flagged.Add(domain);
+        }
+        if (list.Count > MaxDomains) throw new DomainException($"A tenant has at most {MaxDomains} domains.");
+        if (flagged.Count > 1) throw new DomainException("Only one domain can be the primary one.");
+        return (list, flagged.Count == 1 ? flagged[0] : list.FirstOrDefault());
     }
 
     /// <summary>Every field whose value differs between <paramref name="before"/> (null: a record that was never saved) and <paramref name="after"/>.</summary>
@@ -133,7 +164,7 @@ public sealed class LegalEntity : AggregateRoot<string>
         Field(LegalEntityFields.TaxId, before?.TaxId, after.TaxId);
         Field(LegalEntityFields.CountryCode, before?.CountryCode, after.CountryCode);
         Field(LegalEntityFields.Address, before?.Address, after.Address);
-        Field(LegalEntityFields.WebsiteDomain, before?.WebsiteDomain, after.WebsiteDomain);
+        Field(LegalEntityFields.Domains, DomainsText(before), DomainsText(after));
         Field(LegalEntityFields.ResponsibleUnitId, before?.ResponsibleUnitId?.ToString(), after.ResponsibleUnitId?.ToString());
         Field(LegalEntityFields.ResponsiblePersonId, before?.ResponsiblePersonId?.ToString(), after.ResponsiblePersonId?.ToString());
         Field(LegalEntityFields.ContactEmail, before?.ContactEmail, after.ContactEmail);

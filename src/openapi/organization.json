@@ -2589,6 +2589,21 @@
           }
         }
       },
+      "LegalEntityDomainDto": {
+        "required": [
+          "domain",
+          "isPrimary"
+        ],
+        "type": "object",
+        "properties": {
+          "domain": {
+            "type": "string"
+          },
+          "isPrimary": {
+            "type": "boolean"
+          }
+        }
+      },
       "LegalEntityDto": {
         "required": [
           "seedId",
@@ -2601,7 +2616,7 @@
           "taxId",
           "countryCode",
           "address",
-          "websiteDomain",
+          "domains",
           "responsibleUnitId",
           "responsiblePersonId",
           "responsiblePerson",
@@ -2671,11 +2686,11 @@
               "string"
             ]
           },
-          "websiteDomain": {
-            "type": [
-              "null",
-              "string"
-            ]
+          "domains": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LegalEntityDomainDto"
+            }
           },
           "responsibleUnitId": {
             "type": [
@@ -2743,6 +2758,12 @@
             "format": "date-time"
           },
           "updatedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "primaryDomain": {
             "type": [
               "null",
               "string"
@@ -3840,7 +3861,7 @@
           "taxId",
           "countryCode",
           "address",
-          "websiteDomain",
+          "domains",
           "responsibleUnitId",
           "responsiblePersonId",
           "contactEmail",
@@ -3900,11 +3921,14 @@
               "string"
             ]
           },
-          "websiteDomain": {
+          "domains": {
             "type": [
               "null",
-              "string"
-            ]
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/LegalEntityDomainDto"
+            }
           },
           "responsibleUnitId": {
             "type": [

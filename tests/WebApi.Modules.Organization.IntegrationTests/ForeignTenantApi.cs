@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
@@ -199,7 +199,7 @@ public sealed class ForeignTenantApi : IAsyncLifetime
         var empty = await ReadAsync<LegalEntityDto>(await GetAsync(path, admin));
         (empty.Version, empty.SeedId).ShouldBe((0, seedId));
 
-        var request = new UpdateLegalEntityRequest("شركة", "Co", null, "Newsdesk", "CR-1", null, "eg", "Cairo", "news.example.com", null, null,
+        var request = new UpdateLegalEntityRequest("شركة", "Co", null, "Newsdesk", "CR-1", null, "eg", "Cairo", [new("news.example.com", true)], null, null,
             "legal@example.com", null, "https://news.example.com/privacy", null, null, 0);
         var saved = await ReadAsync<LegalEntityDto>(await PutAsync(path, request, admin));
         (saved.Version, saved.CountryCode, saved.UpdatedBy).ShouldBe((1, "EG", "seed-admin"));

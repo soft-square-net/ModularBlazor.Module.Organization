@@ -63,7 +63,7 @@ public static class Mapping
     {
         var person = responsible ?? (e.ResolvedPersonId is { } id ? new LegalEntity.Resolved(id, e.ResolvedPersonName ?? "", e.ResolvedUnitId, e.ResolvedIsOverride) : null);
         return new(e.Id, e.OrgId, e.LegalNameAr, e.LegalNameEn, e.DisplayNameAr, e.DisplayNameEn, e.RegistrationNumber, e.TaxId, e.CountryCode, e.Address,
-            e.WebsiteDomain, e.ResponsibleUnitId, e.ResponsiblePersonId, person?.ToPerson(), e.ContactEmail, e.ContactPhone, e.PrivacyPolicyUrl, e.TermsUrl,
+            [.. e.Domains.Select(d => new LegalEntityDomainDto(d, d == e.PrimaryDomain))], e.ResponsibleUnitId, e.ResponsiblePersonId, person?.ToPerson(), e.ContactEmail, e.ContactPhone, e.PrivacyPolicyUrl, e.TermsUrl,
             e.DataDeletionUrl, e.Version, e.UpdatedAt, e.UpdatedBySubject);
     }
 

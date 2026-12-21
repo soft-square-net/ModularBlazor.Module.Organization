@@ -13,9 +13,17 @@ public class LegalEntityContractTests
 
     private static LegalEntityDto Complete() => LegalEntityDto.Empty("seed-1", Guid.NewGuid()) with
     {
-        LegalNameAr = "شركة", DisplayNameEn = "Daily", RegistrationNumber = "CR-1", CountryCode = "EG", Address = "Cairo", WebsiteDomain = "news.example.com",
+        LegalNameAr = "شركة", DisplayNameEn = "Daily", RegistrationNumber = "CR-1", CountryCode = "EG", Address = "Cairo", Domains = [new LegalEntityDomainDto("news.example.com", true)],
         ContactEmail = "legal@example.com", ResponsiblePerson = new ResponsiblePersonDto(Guid.NewGuid(), "Hana", null, false), Version = 1,
     };
+
+    /// <summary>Records compare their domain list by reference: compare the list by its items.</summary>
+    private static void Same(LegalEntityDto actual, LegalEntityDto expected)
+    {
+        actual.Domains.ShouldBe(expected.Domains);
+        actual.PrimaryDomain.ShouldBe(expected.PrimaryDomain);
+        (actual with { Domains = expected.Domains }).ShouldBe(expected);
+    }
 
     [Fact]
     public void NothingFilledInMissesEveryRequiredField()
@@ -23,7 +31,7 @@ public class LegalEntityContractTests
         var expected = new[]
         {
             LegalEntityFields.LegalName, LegalEntityFields.DisplayName, LegalEntityFields.RegistrationNumber, LegalEntityFields.CountryCode,
-            LegalEntityFields.Address, LegalEntityFields.WebsiteDomain, LegalEntityFields.ResponsiblePerson, LegalEntityFields.ContactEmail,
+            LegalEntityFields.Address, LegalEntityFields.Domains, LegalEntityFields.ResponsiblePerson, LegalEntityFields.ContactEmail,
         };
 
         LegalEntityCompleteness.Missing(null).ShouldBe(expected);
@@ -59,7 +67,7 @@ public class LegalEntityContractTests
     {
         var entity = Complete();
         var back = JsonSerializer.Deserialize<LegalEntityDto>(JsonSerializer.Serialize(entity, Web), Web)!;
-        back.ShouldBe(entity);
+        Same(back, entity);
 
         var minimal = JsonSerializer.Deserialize<LegalEntityDto>($$"""{"seedId":"s","orgId":"{{Guid.NewGuid()}}","version":0}""", Web)!;
         (minimal.Version, minimal.LegalNameAr, minimal.ResponsiblePerson).ShouldBe((0, null, null));
@@ -75,7 +83,7 @@ public class LegalEntityContractTests
 
         var back = JsonSerializer.Deserialize<LegalEntityChanged>(JsonSerializer.Serialize(new LegalEntityChanged(entity), Web), Web)!;
 
-        back.Entity.ShouldBe(entity);
+        Same(back.Entity, entity);
     }
 
     [Fact]
@@ -92,7 +100,7 @@ public class LegalEntityContractTests
     {
         var entity = Complete();
         var found = new HttpLegalEntityReader(new HttpClient(new Stub(_ => Json(entity))) { BaseAddress = new Uri("https://gateway/api/organization/") });
-        (await found.GetAsync(TestContext.Current.CancellationToken)).ShouldBe(entity);
+        Same((await found.GetAsync(TestContext.Current.CancellationToken))!, entity);
 
         string? asked = null;
         var none = new HttpLegalEntityReader(new HttpClient(new Stub(r => { asked = r.RequestUri!.AbsolutePath; return new HttpResponseMessage(HttpStatusCode.NotFound); }))

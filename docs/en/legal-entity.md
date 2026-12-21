@@ -17,7 +17,7 @@ tenant seed). A tenant that never filled it in has an empty record (version 0) a
 | `taxId` | at most 100 characters; optional even for a complete record |
 | `countryCode` | ISO 3166-1 alpha-2, two letters, stored in upper case (`EG`, `SA`) |
 | `address` | at most 500 characters |
-| `websiteDomain` | a host name, stored in lower case, no `https://`, port or path (`news.example.com`); Arabic domains and `xn--` forms are accepted |
+| `domains` | a list of `{ domain, isPrimary }`: up to 20 host names, each stored in lower case, no `https://`, port or path (`news.example.com`); Arabic domains and `xn--` forms are accepted. Duplicates and blanks are dropped. At most one is flagged primary (two is a 400); none flagged makes the first one primary. The read record also has `primaryDomain` |
 | `responsibleUnitId` | the unit whose head is responsible: the press-owner unit; empty means the org's root unit (the Organization head) |
 | `responsiblePersonId` | a person picked instead of the unit's head; empty follows the head |
 | `contactEmail` | one shared role mailbox (`legal@`, `press@`), at most 254 characters, stored in lower case |
@@ -72,7 +72,7 @@ IReadOnlyList<string> missing = LegalEntityCompleteness.Missing(entity, requireP
 ```
 
 `LegalEntityCompleteness.Missing` requires a legal name and a display name (Arabic or English), the registration number,
-the country, the address, the website domain, a responsible person and the contact email; the three page URLs only with
+the country, the address, at least one domain, a responsible person and the contact email; the three page URLs only with
 `requirePageUrls`. The tax id and the phone are never required. The record has no secrets and the contract no email address
 of a person: `ResponsiblePersonDto` is the name, the unit and whether it was picked by hand.
 

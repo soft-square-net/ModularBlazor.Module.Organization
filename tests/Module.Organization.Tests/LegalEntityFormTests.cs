@@ -35,17 +35,38 @@ public class LegalEntityFormTests
     public void ANewFormMissesEveryRequiredFieldAndAFilledOneNone()
     {
         new LegalEntityForm().Missing(hasResponsible: false).ShouldBe(
-            ["LegalName", "DisplayName", "RegistrationNumber", "CountryCode", "Address", "WebsiteDomain", "ResponsiblePerson", "ContactEmail"]);
+            ["LegalName", "DisplayName", "RegistrationNumber", "CountryCode", "Address", "Domains", "ResponsiblePerson", "ContactEmail"]);
 
         var form = new LegalEntityForm
         {
-            LegalNameEn = "Co", DisplayNameAr = "ع", RegistrationNumber = "1", CountryCode = "EG", Address = "A", WebsiteDomain = "a.com", ContactEmail = "a@a.com",
+            LegalNameEn = "Co", DisplayNameAr = "ع", RegistrationNumber = "1", CountryCode = "EG", Address = "A", Domains = [new DomainRow { Domain = "a.com", IsPrimary = true }], ContactEmail = "a@a.com",
         };
         form.Missing(hasResponsible: true).ShouldBeEmpty();
         form.Missing(hasResponsible: false).ShouldBe(["ResponsiblePerson"]);
         form.ResponsiblePersonId = Guid.NewGuid();
         form.Missing(hasResponsible: false).ShouldBeEmpty();
         form.Missing(hasResponsible: true, requirePageUrls: true).ShouldBe(["PrivacyPolicyUrl", "TermsUrl", "DataDeletionUrl"]);
+    }
+
+    [Fact]
+    public void DomainRowsKeepExactlyOnePrimaryAndSkipBlankOnes()
+    {
+        var form = new LegalEntityForm();
+        form.AddDomain();
+        form.AddDomain();
+        form.AddDomain();
+        form.Domains.Select(d => d.IsPrimary).ShouldBe([true, false, false]);
+        form.Domains[0].Domain = " A.com ";
+        form.Domains[1].Domain = "b.com";
+
+        form.MakePrimary(form.Domains[1]);
+        form.Domains.Select(d => d.IsPrimary).ShouldBe([false, true, false]);
+
+        var request = form.ToRequest();
+        request.Domains.Select(d => (d.Domain, d.IsPrimary)).ShouldBe([("A.com", false), ("b.com", true)]);
+
+        form.RemoveDomain(form.Domains[1]);
+        form.Domains.Select(d => d.IsPrimary).ShouldBe([true, false]);
     }
 
     [Fact]

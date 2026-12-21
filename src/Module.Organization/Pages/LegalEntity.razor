@@ -97,12 +97,29 @@
           @Text("og-le-reg", L["Registration or licence number"], f.RegistrationNumber, v => f.RegistrationNumber = v, "ltr")
           @Text("og-le-tax", L["Tax id"], f.TaxId, v => f.TaxId = v, "ltr")
           @Text("og-le-country", L["Country"], f.CountryCode, v => f.CountryCode = v, "ltr", hint: L["A two-letter ISO code, like EG or SA."])
-          @Text("og-le-domain", L["Website domain"], f.WebsiteDomain, v => f.WebsiteDomain = v, "ltr", hint: L["Like news.example.com, without http:// or a path."])
           <div class="mud-input-control og-wide">
             <label class="mud-input-label" for="og-le-address">@L["Address"]</label>
             <div class="mud-input-wrapper"><input id="og-le-address" class="mud-input-slot" dir="auto" maxlength="500" value="@f.Address" @onchange="e => f.Address = e.Value?.ToString()" /></div>
           </div>
         </div>
+      </fieldset>
+
+      <fieldset class="og-fieldset" disabled="@(!_canManage)">
+        <legend class="mud-input-label">@L["Domains"]</legend>
+        <p class="mud-input-helper-text">@L["Like news.example.com, without http:// or a path. One is the primary domain: the platform pages are hosted there."]</p>
+        @for (var i = 0; i < f.Domains.Count; i++)
+        {
+          var row = f.Domains[i];
+          var n = i;
+          <div class="og-grid">
+            @Text("og-le-domain-" + n, L["Domain"], row.Domain, v => row.Domain = v, "ltr")
+            <label class="mud-typography-body2">
+              <input type="radio" name="og-le-primary" id="@("og-le-primary-" + n)" checked="@row.IsPrimary" @onchange="() => f.MakePrimary(row)" /> @L["Primary domain"]
+            </label>
+            <button type="button" class="mud-button-root mud-button mud-button-text" id="@("og-le-domain-remove-" + n)" @onclick="() => f.RemoveDomain(row)">@L["Remove"]</button>
+          </div>
+        }
+        <button type="button" class="mud-button-root mud-button mud-button-outlined" id="og-le-domain-add" @onclick="f.AddDomain">@L["Add domain"]</button>
       </fieldset>
 
       <fieldset class="og-fieldset" disabled="@(!_canManage)">

@@ -15,13 +15,16 @@ namespace soft.square.net.Organization.Contracts;
 /// </summary>
 public sealed record ResponsiblePersonDto(Guid PersonId, string DisplayName, Guid? UnitId, bool IsOverride);
 
+/// <summary>One domain of the tenant. Exactly one of a non-empty list is primary (the first, unless another is flagged).</summary>
+public sealed record LegalEntityDomainDto(string Domain, bool IsPrimary);
+
 /// <summary>
 /// A tenant's legal entity. Every text is optional: a tenant that never filled it in has <see cref="Version"/> 0 and
 /// nothing else (<see cref="LegalEntityCompleteness"/> says what is missing for a purpose).
 /// </summary>
 /// <param name="SeedId">The tenant's seed id: the record's key (one per tenant).</param>
 /// <param name="CountryCode">ISO 3166-1 alpha-2, uppercase (<c>EG</c>, <c>SA</c>).</param>
-/// <param name="WebsiteDomain">The tenant's site domain, lowercase, no scheme or path (<c>news.example.com</c>).</param>
+/// <param name="Domains">The tenant's domains, lowercase, no scheme or path (<c>news.example.com</c>); exactly one is primary when there are any. <see cref="PrimaryDomain"/> is that one: Social hosts the platform-level pages on it.</param>
 /// <param name="ResponsibleUnitId">The unit whose head is responsible; null is the org's root unit (the Organization head).</param>
 /// <param name="ResponsiblePersonId">A person chosen instead of the unit's head; null follows the head.</param>
 /// <param name="ContactEmail">A shared role mailbox (<c>legal@</c>, <c>press@</c>), not a person's.</param>
@@ -31,21 +34,24 @@ public sealed record ResponsiblePersonDto(Guid PersonId, string DisplayName, Gui
 public sealed record LegalEntityDto(
     string SeedId, Guid OrgId,
     string? LegalNameAr, string? LegalNameEn, string? DisplayNameAr, string? DisplayNameEn,
-    string? RegistrationNumber, string? TaxId, string? CountryCode, string? Address, string? WebsiteDomain,
+    string? RegistrationNumber, string? TaxId, string? CountryCode, string? Address, IReadOnlyList<LegalEntityDomainDto> Domains,
     Guid? ResponsibleUnitId, Guid? ResponsiblePersonId, ResponsiblePersonDto? ResponsiblePerson,
     string? ContactEmail, string? ContactPhone,
     string? PrivacyPolicyUrl, string? TermsUrl, string? DataDeletionUrl,
     int Version, DateTimeOffset? UpdatedAt, string? UpdatedBy)
 {
+    /// <summary>The primary domain, or null while there are no domains.</summary>
+    public string? PrimaryDomain => Domains?.FirstOrDefault(d => d.IsPrimary)?.Domain;
+
     /// <summary>The record of a tenant that has none yet.</summary>
     public static LegalEntityDto Empty(string seedId, Guid orgId) =>
-        new(seedId, orgId, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0, null, null);
+        new(seedId, orgId, null, null, null, null, null, null, null, null, [], null, null, null, null, null, null, null, null, 0, null, null);
 }
 
-/// <summary>The legal entity as an admin edits it; <see cref="Version"/> is the one read (409 when it changed since). Blank texts clear a field.</summary>
+/// <summary>The legal entity as an admin edits it (<c>Domains</c>: at most one flagged primary; none flagged makes the first primary); <see cref="Version"/> is the one read (409 when it changed since). Blank texts clear a field.</summary>
 public sealed record UpdateLegalEntityRequest(
     string? LegalNameAr, string? LegalNameEn, string? DisplayNameAr, string? DisplayNameEn,
-    string? RegistrationNumber, string? TaxId, string? CountryCode, string? Address, string? WebsiteDomain,
+    string? RegistrationNumber, string? TaxId, string? CountryCode, string? Address, IReadOnlyList<LegalEntityDomainDto>? Domains,
     Guid? ResponsibleUnitId, Guid? ResponsiblePersonId,
     string? ContactEmail, string? ContactPhone,
     string? PrivacyPolicyUrl, string? TermsUrl, string? DataDeletionUrl,
@@ -73,7 +79,7 @@ public static class LegalEntityFields
     public const string TaxId = nameof(TaxId);
     public const string CountryCode = nameof(CountryCode);
     public const string Address = nameof(Address);
-    public const string WebsiteDomain = nameof(WebsiteDomain);
+    public const string Domains = nameof(Domains);
     public const string ResponsibleUnitId = nameof(ResponsibleUnitId);
     public const string ResponsiblePersonId = nameof(ResponsiblePersonId);
     public const string ContactEmail = nameof(ContactEmail);
@@ -98,7 +104,7 @@ public static class LegalEntityCompleteness
     /// <summary>
     /// The fields still to fill in, in form order; empty when the record is complete. Required: a legal name and a display
     /// name (in Arabic or English: one of the two), the registration or licence number, the country, the address, the
-    /// website domain, a responsible person and the contact email. Optional: the tax id and the phone.
+    /// a domain (one is primary), a responsible person and the contact email. Optional: the tax id and the phone.
     /// </summary>
     /// <param name="entity">The record, or null (nothing was filled in: everything required is missing).</param>
     /// <param name="requirePageUrls">Also require the privacy policy, terms and data-deletion page URLs (the generated pages
@@ -111,7 +117,7 @@ public static class LegalEntityCompleteness
         if (Blank(entity?.RegistrationNumber)) missing.Add(LegalEntityFields.RegistrationNumber);
         if (Blank(entity?.CountryCode)) missing.Add(LegalEntityFields.CountryCode);
         if (Blank(entity?.Address)) missing.Add(LegalEntityFields.Address);
-        if (Blank(entity?.WebsiteDomain)) missing.Add(LegalEntityFields.WebsiteDomain);
+        if (entity?.Domains is not { Count: > 0 }) missing.Add(LegalEntityFields.Domains);
         if (entity?.ResponsiblePerson is null) missing.Add(LegalEntityFields.ResponsiblePerson);
         if (Blank(entity?.ContactEmail)) missing.Add(LegalEntityFields.ContactEmail);
         if (requirePageUrls)

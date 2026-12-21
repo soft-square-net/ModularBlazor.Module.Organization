@@ -124,7 +124,8 @@ public sealed class ReplicaDbContext(DbContextOptions<ReplicaDbContext> options,
             e.Property(x => x.TaxId).HasMaxLength(Rules.ItemMaxLength);
             e.Property(x => x.CountryCode).HasMaxLength(2);
             e.Property(x => x.Address).HasMaxLength(Rules.AddressMaxLength);
-            e.Property(x => x.WebsiteDomain).HasMaxLength(Rules.DomainMaxLength);
+            e.Property(x => x.Domains).HasConversion(JsonLists.Converter<string>(), JsonLists.Comparer<string>());
+            e.Property(x => x.PrimaryDomain).HasMaxLength(Rules.DomainMaxLength);
             e.Property(x => x.ResponsiblePersonName).HasMaxLength(Rules.NameMaxLength);
             e.Property(x => x.ContactEmail).HasMaxLength(Rules.EmailMaxLength);
             e.Property(x => x.ContactPhone).HasMaxLength(Rules.PhoneMaxLength);
@@ -258,7 +259,8 @@ public sealed class LegalEntityReplica
     public string? TaxId { get; set; }
     public string? CountryCode { get; set; }
     public string? Address { get; set; }
-    public string? WebsiteDomain { get; set; }
+    public List<string> Domains { get; set; } = [];
+    public string? PrimaryDomain { get; set; }
     public Guid? ResponsibleUnitId { get; set; }
     public Guid? ResponsiblePersonId { get; set; }
 

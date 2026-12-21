@@ -117,6 +117,10 @@ namespace soft.square.net.WebApi.Modules.Organization.Infrastructure.Data.Replic
                         .HasMaxLength(200)
                         .HasColumnType("varchar(200)");
 
+                    b.Property<string>("Domains")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
                     b.Property<string>("LegalNameAr")
                         .HasMaxLength(200)
                         .HasColumnType("varchar(200)");
@@ -127,6 +131,10 @@ namespace soft.square.net.WebApi.Modules.Organization.Infrastructure.Data.Replic
 
                     b.Property<Guid>("OrgId")
                         .HasColumnType("char(36)");
+
+                    b.Property<string>("PrimaryDomain")
+                        .HasMaxLength(253)
+                        .HasColumnType("varchar(253)");
 
                     b.Property<string>("PrivacyPolicyUrl")
                         .HasMaxLength(500)
@@ -172,10 +180,6 @@ namespace soft.square.net.WebApi.Modules.Organization.Infrastructure.Data.Replic
 
                     b.Property<int>("Version")
                         .HasColumnType("int");
-
-                    b.Property<string>("WebsiteDomain")
-                        .HasMaxLength(253)
-                        .HasColumnType("varchar(253)");
 
                     b.HasKey("SeedId");
 

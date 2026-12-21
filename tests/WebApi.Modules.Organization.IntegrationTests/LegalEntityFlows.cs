@@ -71,7 +71,7 @@ public sealed class LegalEntityFlows : IDisposable
         _central.Run<UpdateLegalEntityHandler, Result<LegalEntityDto>>(caller, h => h.Handle(new UpdateLegalEntityCommand(t.Org.Id, t.Seed.Id, request), Ct));
 
     private static UpdateLegalEntityRequest Full(int version, Guid? unitId = null, Guid? personId = null) => new(
-        "شركة الأخبار اليومية", "Daily News Co.", "اليومية", "The Daily", "CR-1234", "TAX-99", "eg", "1 Press St, Cairo", "News.Example.com",
+        "شركة الأخبار اليومية", "Daily News Co.", "اليومية", "The Daily", "CR-1234", "TAX-99", "eg", "1 Press St, Cairo", [new("News.Example.com", true), new("www.news.example.com", false)],
         unitId, personId, "Legal@Example.com", "+20 2 1234 5678",
         "https://news.example.com/privacy", "https://news.example.com/terms", null, version);
 
@@ -94,7 +94,8 @@ public sealed class LegalEntityFlows : IDisposable
         var saved = await SaveAsync(t, Boss, Full(0));
         saved.IsSuccess.ShouldBeTrue(string.Join("; ", saved.Errors));
         var e = saved.Value;
-        (e.Version, e.CountryCode, e.WebsiteDomain, e.ContactEmail, e.UpdatedBy).ShouldBe((1, "EG", "news.example.com", "legal@example.com", "customer-admin"));
+        (e.Version, e.CountryCode, e.PrimaryDomain, e.ContactEmail, e.UpdatedBy).ShouldBe((1, "EG", "news.example.com", "legal@example.com", "customer-admin"));
+        e.Domains.ShouldBe([new("news.example.com", true), new("www.news.example.com", false)]);
         e.ResponsiblePerson.ShouldBe(new ResponsiblePersonDto(t.Hana.Id, "Hana Head", t.Org.RootUnitId, false)); // the org head: nobody chose a unit
         LegalEntityCompleteness.Missing(e).ShouldBeEmpty();
         LegalEntityCompleteness.Missing(e, requirePageUrls: true).ShouldBe([LegalEntityFields.DataDeletionUrl]);
@@ -116,8 +117,8 @@ public sealed class LegalEntityFlows : IDisposable
 
     [Theory]
     [InlineData("CountryCode", "EGY")]
-    [InlineData("WebsiteDomain", "https://news.example.com")]
-    [InlineData("WebsiteDomain", "news")]
+    [InlineData("Domains", "https://news.example.com")]
+    [InlineData("Domains", "news")]
     [InlineData("ContactEmail", "not-an-email")]
     [InlineData("ContactEmail", "a@b.com, c@d.com")]
     [InlineData("ContactPhone", "call me")]
@@ -131,7 +132,7 @@ public sealed class LegalEntityFlows : IDisposable
         request = field switch
         {
             "CountryCode" => request with { CountryCode = value },
-            "WebsiteDomain" => request with { WebsiteDomain = value },
+            "Domains" => request with { Domains = [new(value, true)] },
             "ContactEmail" => request with { ContactEmail = value },
             "ContactPhone" => request with { ContactPhone = value },
             "PrivacyPolicyUrl" => request with { PrivacyPolicyUrl = value },
@@ -213,7 +214,8 @@ public sealed class LegalEntityFlows : IDisposable
 
         await _replica.SyncAsync(binding, Ct);
         var seen = (await new ReplicaLegalEntityReader(_replica.NewContext()).GetAsync(Ct))!;
-        (seen.Version, seen.DisplayNameEn, seen.CountryCode, seen.WebsiteDomain, seen.LegalNameAr).ShouldBe((2, "Daily", "EG", "news.example.com", "شركة الأخبار اليومية"));
+        (seen.Version, seen.DisplayNameEn, seen.CountryCode, seen.PrimaryDomain, seen.LegalNameAr).ShouldBe((2, "Daily", "EG", "news.example.com", "شركة الأخبار اليومية"));
+        seen.Domains.ShouldBe([new("news.example.com", true), new("www.news.example.com", false)]);
         seen.ResponsiblePerson.ShouldBe(new ResponsiblePersonDto(t.Dina.Id, "Dina Daily", t.Daily.Id, false));
         LegalEntityCompleteness.Missing(seen).ShouldBeEmpty();
         // Syncing again changes nothing.

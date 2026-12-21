@@ -11,6 +11,33 @@ namespace soft.square.net.WebApi.Modules.Organization.Infrastructure.Data.Migrat
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.AddColumn<string>(
+                name: "Capabilities",
+                table: "organization_tenant_links",
+                type: "NVARCHAR2(2000)",
+                nullable: false,
+                defaultValue: "");
+
+            migrationBuilder.AddColumn<long>(
+                name: "CollectionQuotaBytes",
+                table: "organization_tenant_links",
+                type: "NUMBER(19)",
+                nullable: true);
+
+            migrationBuilder.AddColumn<string>(
+                name: "DefaultVisibility",
+                table: "organization_tenant_links",
+                type: "NVARCHAR2(20)",
+                maxLength: 20,
+                nullable: true);
+
+            migrationBuilder.AddColumn<int>(
+                name: "Settings_MaxPositionPermissions",
+                table: "organization_orgs",
+                type: "NUMBER(10)",
+                nullable: false,
+                defaultValue: 100);
+
             migrationBuilder.CreateTable(
                 name: "organization_legal_entities",
                 columns: table => new
@@ -25,7 +52,8 @@ namespace soft.square.net.WebApi.Modules.Organization.Infrastructure.Data.Migrat
                     TaxId = table.Column<string>(type: "NVARCHAR2(100)", maxLength: 100, nullable: true),
                     CountryCode = table.Column<string>(type: "NVARCHAR2(2)", maxLength: 2, nullable: true),
                     Address = table.Column<string>(type: "NVARCHAR2(500)", maxLength: 500, nullable: true),
-                    WebsiteDomain = table.Column<string>(type: "NVARCHAR2(253)", maxLength: 253, nullable: true),
+                    Domains = table.Column<string>(type: "NVARCHAR2(2000)", nullable: false),
+                    PrimaryDomain = table.Column<string>(type: "NVARCHAR2(253)", maxLength: 253, nullable: true),
                     ResponsibleUnitId = table.Column<Guid>(type: "RAW(16)", nullable: true),
                     ResponsiblePersonId = table.Column<Guid>(type: "RAW(16)", nullable: true),
                     ResolvedPersonId = table.Column<Guid>(type: "RAW(16)", nullable: true),
@@ -86,6 +114,22 @@ namespace soft.square.net.WebApi.Modules.Organization.Infrastructure.Data.Migrat
 
             migrationBuilder.DropTable(
                 name: "organization_legal_entity_audit");
+
+            migrationBuilder.DropColumn(
+                name: "Capabilities",
+                table: "organization_tenant_links");
+
+            migrationBuilder.DropColumn(
+                name: "CollectionQuotaBytes",
+                table: "organization_tenant_links");
+
+            migrationBuilder.DropColumn(
+                name: "DefaultVisibility",
+                table: "organization_tenant_links");
+
+            migrationBuilder.DropColumn(
+                name: "Settings_MaxPositionPermissions",
+                table: "organization_orgs");
         }
     }
 }

@@ -5259,6 +5259,28 @@ namespace soft.square.net.WebApi.Modules.Organization.Client
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class LegalEntityDomainDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("domain")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Domain { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("isPrimary")]
+        public bool IsPrimary { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class LegalEntityDto
     {
 
@@ -5294,8 +5316,9 @@ namespace soft.square.net.WebApi.Modules.Organization.Client
         [System.Text.Json.Serialization.JsonPropertyName("address")]
         public string? Address { get; set; } = default!;
 
-        [System.Text.Json.Serialization.JsonPropertyName("websiteDomain")]
-        public string? WebsiteDomain { get; set; } = default!;
+        [System.Text.Json.Serialization.JsonPropertyName("domains")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public System.Collections.Generic.IReadOnlyList<LegalEntityDomainDto> Domains { get; set; } = new System.Collections.Generic.List<LegalEntityDomainDto>();
 
         [System.Text.Json.Serialization.JsonPropertyName("responsibleUnitId")]
         public System.Guid? ResponsibleUnitId { get; set; } = default!;
@@ -5329,6 +5352,9 @@ namespace soft.square.net.WebApi.Modules.Organization.Client
 
         [System.Text.Json.Serialization.JsonPropertyName("updatedBy")]
         public string? UpdatedBy { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("primaryDomain")]
+        public string? PrimaryDomain { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
@@ -6391,8 +6417,8 @@ namespace soft.square.net.WebApi.Modules.Organization.Client
         [System.Text.Json.Serialization.JsonPropertyName("address")]
         public string? Address { get; set; } = default!;
 
-        [System.Text.Json.Serialization.JsonPropertyName("websiteDomain")]
-        public string? WebsiteDomain { get; set; } = default!;
+        [System.Text.Json.Serialization.JsonPropertyName("domains")]
+        public System.Collections.Generic.IReadOnlyList<LegalEntityDomainDto>? Domains { get; set; } = default!;
 
         [System.Text.Json.Serialization.JsonPropertyName("responsibleUnitId")]
         public System.Guid? ResponsibleUnitId { get; set; } = default!;

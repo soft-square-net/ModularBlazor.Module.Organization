@@ -15,7 +15,9 @@ public sealed class LegalEntityForm
     public string? TaxId { get; set; }
     public string? CountryCode { get; set; }
     public string? Address { get; set; }
-    public string? WebsiteDomain { get; set; }
+
+    /// <summary>The tenant's domains; at most one is primary (the first when none is flagged).</summary>
+    public List<DomainRow> Domains { get; set; } = [];
 
     /// <summary>The unit whose head is responsible; null: the org's root unit (the Organization head).</summary>
     public Guid? ResponsibleUnitId { get; set; }
@@ -28,11 +30,24 @@ public sealed class LegalEntityForm
     public string? TermsUrl { get; set; }
     public string? DataDeletionUrl { get; set; }
 
+    /// <summary>Makes <paramref name="row"/> the only primary domain.</summary>
+    public void MakePrimary(DomainRow row) { foreach (var d in Domains) d.IsPrimary = d == row; }
+
+    /// <summary>Adds an empty row; the first one is primary.</summary>
+    public void AddDomain() => Domains.Add(new DomainRow { IsPrimary = Domains.Count == 0 });
+
+    /// <summary>Removes a row; when it was the primary one, the first remaining row becomes primary.</summary>
+    public void RemoveDomain(DomainRow row)
+    {
+        Domains.Remove(row);
+        if (Domains.Count > 0 && !Domains.Any(d => d.IsPrimary)) Domains[0].IsPrimary = true;
+    }
+
     public static LegalEntityForm From(LegalEntityDto e) => new()
     {
         SeedId = e.SeedId, Version = e.Version, LegalNameAr = e.LegalNameAr, LegalNameEn = e.LegalNameEn, DisplayNameAr = e.DisplayNameAr,
         DisplayNameEn = e.DisplayNameEn, RegistrationNumber = e.RegistrationNumber, TaxId = e.TaxId, CountryCode = e.CountryCode, Address = e.Address,
-        WebsiteDomain = e.WebsiteDomain, ResponsibleUnitId = e.ResponsibleUnitId, ResponsiblePersonId = e.ResponsiblePersonId, ContactEmail = e.ContactEmail,
+        Domains = [.. (e.Domains ?? []).Select(d => new DomainRow { Domain = d.Domain, IsPrimary = d.IsPrimary })], ResponsibleUnitId = e.ResponsibleUnitId, ResponsiblePersonId = e.ResponsiblePersonId, ContactEmail = e.ContactEmail,
         ContactPhone = e.ContactPhone, PrivacyPolicyUrl = e.PrivacyPolicyUrl, TermsUrl = e.TermsUrl, DataDeletionUrl = e.DataDeletionUrl,
     };
 
@@ -40,7 +55,7 @@ public sealed class LegalEntityForm
     {
         Version = Version, LegalNameAr = Blank(LegalNameAr), LegalNameEn = Blank(LegalNameEn), DisplayNameAr = Blank(DisplayNameAr),
         DisplayNameEn = Blank(DisplayNameEn), RegistrationNumber = Blank(RegistrationNumber), TaxId = Blank(TaxId), CountryCode = Blank(CountryCode),
-        Address = Blank(Address), WebsiteDomain = Blank(WebsiteDomain), ResponsibleUnitId = ResponsibleUnitId, ResponsiblePersonId = ResponsiblePersonId,
+        Address = Blank(Address), Domains = [.. Domains.Where(d => !Empty(d.Domain)).Select(d => new LegalEntityDomainDto { Domain = d.Domain!.Trim(), IsPrimary = d.IsPrimary })], ResponsibleUnitId = ResponsibleUnitId, ResponsiblePersonId = ResponsiblePersonId,
         ContactEmail = Blank(ContactEmail), ContactPhone = Blank(ContactPhone), PrivacyPolicyUrl = Blank(PrivacyPolicyUrl), TermsUrl = Blank(TermsUrl),
         DataDeletionUrl = Blank(DataDeletionUrl),
     };
@@ -58,7 +73,7 @@ public sealed class LegalEntityForm
         if (Empty(RegistrationNumber)) missing.Add("RegistrationNumber");
         if (Empty(CountryCode)) missing.Add("CountryCode");
         if (Empty(Address)) missing.Add("Address");
-        if (Empty(WebsiteDomain)) missing.Add("WebsiteDomain");
+        if (!Domains.Any(d => !Empty(d.Domain))) missing.Add("Domains");
         if (!hasResponsible && ResponsiblePersonId is null) missing.Add("ResponsiblePerson");
         if (Empty(ContactEmail)) missing.Add("ContactEmail");
         if (requirePageUrls)
@@ -84,7 +99,7 @@ public static class LegalEntityView
         "LegalName", "DisplayName", "ResponsiblePerson",
         "LegalNameAr", "LegalNameEn", "DisplayNameAr", "DisplayNameEn",
         "RegistrationNumber", "TaxId", "CountryCode", "Address",
-        "WebsiteDomain", "ResponsibleUnitId", "ResponsiblePersonId", "ContactEmail",
+        "Domains", "ResponsibleUnitId", "ResponsiblePersonId", "ContactEmail",
         "ContactPhone", "PrivacyPolicyUrl", "TermsUrl", "DataDeletionUrl",
     ];
 
@@ -102,7 +117,7 @@ public static class LegalEntityView
         "TaxId" => "Tax id",
         "CountryCode" => "Country",
         "Address" => "Address",
-        "WebsiteDomain" => "Website domain",
+        "Domains" => "Domains",
         "ResponsibleUnitId" => "Responsible unit",
         "ResponsiblePersonId" => "Responsible person (chosen)",
         "ContactEmail" => "Contact email",
@@ -112,4 +127,11 @@ public static class LegalEntityView
         "DataDeletionUrl" => "Data-deletion URL",
         _ => field,
     };
+}
+
+/// <summary>One domain line of the form.</summary>
+public sealed class DomainRow
+{
+    public string? Domain { get; set; }
+    public bool IsPrimary { get; set; }
 }
