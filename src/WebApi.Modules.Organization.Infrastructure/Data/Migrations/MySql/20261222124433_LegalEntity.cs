@@ -11,32 +11,6 @@ namespace soft.square.net.WebApi.Modules.Organization.Infrastructure.Data.Migrat
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<string>(
-                name: "Capabilities",
-                table: "organization_tenant_links",
-                type: "longtext",
-                nullable: false);
-
-            migrationBuilder.AddColumn<long>(
-                name: "CollectionQuotaBytes",
-                table: "organization_tenant_links",
-                type: "bigint",
-                nullable: true);
-
-            migrationBuilder.AddColumn<string>(
-                name: "DefaultVisibility",
-                table: "organization_tenant_links",
-                type: "varchar(20)",
-                maxLength: 20,
-                nullable: true);
-
-            migrationBuilder.AddColumn<int>(
-                name: "Settings_MaxPositionPermissions",
-                table: "organization_orgs",
-                type: "int",
-                nullable: false,
-                defaultValue: 100);
-
             migrationBuilder.CreateTable(
                 name: "organization_legal_entities",
                 columns: table => new
@@ -59,6 +33,8 @@ namespace soft.square.net.WebApi.Modules.Organization.Infrastructure.Data.Migrat
                     ResolvedPersonName = table.Column<string>(type: "varchar(200)", maxLength: 200, nullable: true),
                     ResolvedUnitId = table.Column<Guid>(type: "char(36)", nullable: true),
                     ResolvedIsOverride = table.Column<bool>(type: "tinyint(1)", nullable: false),
+                    SignerUnitId = table.Column<Guid>(type: "char(36)", nullable: true),
+                    SignerJson = table.Column<string>(type: "longtext", nullable: true),
                     ContactEmail = table.Column<string>(type: "varchar(254)", maxLength: 254, nullable: true),
                     ContactPhone = table.Column<string>(type: "varchar(30)", maxLength: 30, nullable: true),
                     PrivacyPolicyUrl = table.Column<string>(type: "varchar(500)", maxLength: 500, nullable: true),
@@ -115,22 +91,6 @@ namespace soft.square.net.WebApi.Modules.Organization.Infrastructure.Data.Migrat
 
             migrationBuilder.DropTable(
                 name: "organization_legal_entity_audit");
-
-            migrationBuilder.DropColumn(
-                name: "Capabilities",
-                table: "organization_tenant_links");
-
-            migrationBuilder.DropColumn(
-                name: "CollectionQuotaBytes",
-                table: "organization_tenant_links");
-
-            migrationBuilder.DropColumn(
-                name: "DefaultVisibility",
-                table: "organization_tenant_links");
-
-            migrationBuilder.DropColumn(
-                name: "Settings_MaxPositionPermissions",
-                table: "organization_orgs");
         }
     }
 }

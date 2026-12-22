@@ -12,8 +12,8 @@ using soft.square.net.WebApi.Modules.Organization.Infrastructure.Connector;
 namespace soft.square.net.WebApi.Modules.Organization.Infrastructure.Data.Replica.Migrations.Oracle
 {
     [DbContext(typeof(ReplicaDbContext))]
-    [Migration("20261221162235_LegalEntitySigner")]
-    partial class LegalEntitySigner
+    [Migration("20261222124505_LegalEntity")]
+    partial class LegalEntity
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
