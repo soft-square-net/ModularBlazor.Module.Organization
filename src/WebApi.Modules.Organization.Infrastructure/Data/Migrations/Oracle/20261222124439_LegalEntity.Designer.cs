@@ -13,7 +13,7 @@ using soft.square.net.WebApi.Modules.Organization.Infrastructure.Data;
 namespace soft.square.net.WebApi.Modules.Organization.Infrastructure.Data.Migrations.Oracle
 {
     [DbContext(typeof(OrganizationDbContext))]
-    [Migration("20261221074259_LegalEntity")]
+    [Migration("20261222124439_LegalEntity")]
     partial class LegalEntity
     {
         /// <inheritdoc />
@@ -146,6 +146,12 @@ namespace soft.square.net.WebApi.Modules.Organization.Infrastructure.Data.Migrat
                         .HasColumnType("RAW(16)");
 
                     b.Property<Guid?>("ResponsibleUnitId")
+                        .HasColumnType("RAW(16)");
+
+                    b.Property<string>("SignerJson")
+                        .HasColumnType("NVARCHAR2(2000)");
+
+                    b.Property<Guid?>("SignerUnitId")
                         .HasColumnType("RAW(16)");
 
                     b.Property<string>("TaxId")
