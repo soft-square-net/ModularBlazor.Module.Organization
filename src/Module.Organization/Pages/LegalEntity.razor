@@ -272,11 +272,18 @@
       _tree = UnitTree.Build(await units);
     }, toast: false);
     await LoadRightsAsync(org, [.. _tree?.All().Select(n => n.Unit) ?? []], _persons);
-    if (_seeds.All(s => s.Id != _seedId)) _seedId = _seeds.FirstOrDefault()?.Id;
+    // The tenant this page runs in comes first: the org may have seeds (the central archive) the caller cannot read.
+    if (_seeds.All(s => s.Id != _seedId)) _seedId = await OwnSeedIdAsync(org) is { } own && _seeds.Any(s => s.Id == own) ? own : _seeds.FirstOrDefault()?.Id;
     await LoadSeedAsync();
   }
 
   private bool _ownSeedOnly;
+
+  private async Task<string?> OwnSeedIdAsync(OrgDto org)
+  {
+    try { return await Api.GetLocalLegalEntityAsync() is { } own && own.OrgId == org.Id ? own.SeedId : null; }
+    catch (OrganizationApiException) { return null; }
+  }
 
   /// <summary>
   /// The org's tenant seeds; for a caller who may not list them (403: the admin of one tenant), only the seed of the tenant
